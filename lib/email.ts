@@ -2,9 +2,9 @@ const RESEND_API = "https://api.resend.com/emails";
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "admin@kznplumbers.co.za";
 const FROM_EMAIL = process.env.FROM_EMAIL || "KZN Plumbers <admin@kznplumbers.co.za>";
 
-type NotifyPayload = { subject: string; html: string; replyTo?: string };
+type NotifyPayload = { subject: string; html: string; replyTo?: string; idempotencyKey?: string; to?: string };
 
-async function send({ subject, html, replyTo }: NotifyPayload): Promise<boolean> {
+async function send({ subject, html, replyTo, idempotencyKey, to }: NotifyPayload): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     console.warn("[email] RESEND_API_KEY not set — skipping notification");
@@ -13,8 +13,8 @@ async function send({ subject, html, replyTo }: NotifyPayload): Promise<boolean>
   try {
     const response = await fetch(RESEND_API, {
       method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: FROM_EMAIL, to: [ADMIN_EMAIL], subject, html, ...(replyTo ? { reply_to: replyTo } : {}) }),
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}) },
+      body: JSON.stringify({ from: FROM_EMAIL, to: [to || ADMIN_EMAIL], subject, html, ...(replyTo ? { reply_to: replyTo } : {}) }),
     });
     if (!response.ok) {
       console.error("[email] Resend error:", response.status, await response.text());
@@ -57,6 +57,35 @@ export function notifyNewClaim({ tradingName, claimantEmail, phoneEntered, phone
   });
 }
 
+export function notifyNewBooking({ bookingId, plumberName, customerName, customerPhone, customerEmail, suburb, service, urgency, jobDescription, preferredDatetime }: {
+  bookingId: string; plumberName: string; customerName: string; customerPhone: string;
+  customerEmail?: string; suburb: string; service: string; urgency: string;
+  jobDescription: string; preferredDatetime: string;
+}) {
+  const when = new Intl.DateTimeFormat("en-ZA", {
+    timeZone: "Africa/Johannesburg", dateStyle: "medium", timeStyle: "short",
+  }).format(new Date(preferredDatetime));
+  return send({
+    subject: `New booking request — ${plumberName.replace(/[\r\n]+/g, " ").slice(0, 80)}`,
+    to: process.env.BOOKING_ADMIN_EMAIL || "thabiso@kznplumbers.co.za",
+    idempotencyKey: `booking-owner/${bookingId}`,
+    html: emailShell("New booking request", `
+      <p>A customer has submitted a booking request. The appointment is not yet confirmed.</p>
+      <p><strong>Reference:</strong> ${escapeHtml(bookingId)}</p>
+      <p><strong>Plumber:</strong> ${escapeHtml(plumberName)}</p>
+      <p><strong>Customer:</strong> ${escapeHtml(customerName)}</p>
+      <p><strong>Phone:</strong> ${escapeHtml(customerPhone)}</p>
+      <p><strong>Email:</strong> ${escapeHtml(customerEmail || "Not provided")}</p>
+      <p><strong>Suburb or town:</strong> ${escapeHtml(suburb)}</p>
+      <p><strong>Service:</strong> ${escapeHtml(service || "Not specified")}</p>
+      <p><strong>Urgency:</strong> ${escapeHtml(urgency)}</p>
+      <p><strong>Preferred time (South Africa):</strong> ${escapeHtml(when)}</p>
+      <p><strong>Job details:</strong></p>
+      <p style="white-space:pre-wrap">${escapeHtml(jobDescription)}</p>
+    `),
+  });
+}
+
 export function sendContactMessage({ name, email, phone, subject, message }: { name: string; email: string; phone?: string; subject: string; message: string }) {
   return send({
     subject: `KZN Plumbers contact: ${subject.slice(0, 100)}`,
@@ -81,85 +110,4 @@ function emailShell(title: string, body: string): string {
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>'"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#039;", '"': "&quot;" })[character] || character);
-}
-
-export function notifyNewBooking({
-  plumberName,
-  area,
-  customerName,
-  customerPhone,
-  customerEmail,
-  jobDescription,
-  preferredDatetime,
-}: {
-  plumberName: string;
-  area: string;
-  customerName: string;
-  customerPhone: string;
-  customerEmail?: string;
-  jobDescription: string;
-  preferredDatetime: string;
-}) {
-  const when = new Date(preferredDatetime);
-  const whenText = isNaN(when.getTime())
-    ? preferredDatetime
-    : when.toLocaleString("en-ZA", {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-
-  return send({
-    subject: `💰 New lead: ${customerName} → ${plumberName}`,
-    html: `
-      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto;">
-        <div style="background: #E76F2A; color: white; padding: 20px 24px; border-radius: 12px 12px 0 0;">
-          <h2 style="margin: 0; font-size: 18px;">🔔 New Booking Lead</h2>
-        </div>
-        <div style="background: white; padding: 24px; border: 1px solid #E5E7EB; border-top: none; border-radius: 0 0 12px 12px;">
-          <table style="width: 100%; border-collapse: collapse;">
-            <tr>
-              <td style="padding: 8px 0; color: #6B7280; font-size: 14px; width: 130px;">Plumber</td>
-              <td style="padding: 8px 0; font-size: 14px; font-weight: 600;">${plumberName}</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; color: #6B7280; font-size: 14px;">Area</td>
-              <td style="padding: 8px 0; font-size: 14px;">${area}</td>
-            </tr>
-            <tr><td colspan="2" style="padding-top: 12px;"><hr style="border: none; border-top: 1px solid #E5E7EB;"></td></tr>
-            <tr>
-              <td style="padding: 8px 0; color: #6B7280; font-size: 14px;">Customer</td>
-              <td style="padding: 8px 0; font-size: 14px; font-weight: 600;">${customerName}</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; color: #6B7280; font-size: 14px;">Phone</td>
-              <td style="padding: 8px 0; font-size: 14px;"><a href="tel:${customerPhone}" style="color: #1A5FBE;">${customerPhone}</a></td>
-            </tr>
-            ${customerEmail ? `<tr>
-              <td style="padding: 8px 0; color: #6B7280; font-size: 14px;">Email</td>
-              <td style="padding: 8px 0; font-size: 14px;">${customerEmail}</td>
-            </tr>` : ""}
-            <tr>
-              <td style="padding: 8px 0; color: #6B7280; font-size: 14px;">Preferred time</td>
-              <td style="padding: 8px 0; font-size: 14px;">${whenText}</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; color: #6B7280; font-size: 14px; vertical-align: top;">Job</td>
-              <td style="padding: 8px 0; font-size: 14px;">${jobDescription}</td>
-            </tr>
-          </table>
-          <div style="margin-top: 20px;">
-            <a href="tel:${customerPhone}" style="display: inline-block; background: #E76F2A; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-size: 14px; font-weight: 600;">
-              📞 Call customer now
-            </a>
-            <a href="https://www.kznplumbers.co.za/dashboard/bookings" style="display: inline-block; background: #1A5FBE; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-size: 14px; font-weight: 600; margin-left: 8px;">
-              View in dashboard →
-            </a>
-          </div>
-        </div>
-      </div>
-    `,
-  });
 }
