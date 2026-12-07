@@ -1,6 +1,6 @@
-import { NextResponse, type NextRequest } from "next/server";
-import { supabase } from "@/src/supabaseClient";
-import { notifyNewBooking } from "@/lib/email";
+import "server-only";
+import { createHash, randomUUID } from "node:crypto";
+import { NextRequest } from "next/server";
 import { z } from "zod";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { AccessError, privateJson, requireSameOrigin, requireUser } from "@/lib/server-access";
@@ -8,6 +8,7 @@ import { authFlowPublishedBusiness } from "@/lib/auth-flow-records";
 import { authFlowFailure as accessFailure, missingAuthFlowColumn, readAuthFlowJson } from "@/lib/auth-flow-input";
 import { isValidSAPhone, formatWhatsApp } from "@/lib/utils";
 import { DIRECTORY_SERVICES } from "@/lib/directory";
+import { notifyNewBooking } from "@/lib/email";
 
 const Schema = z.object({
   plumber_id: z.string().uuid(),
@@ -86,6 +87,27 @@ export async function POST(request: NextRequest) {
       if (!existing.error && existing.data) return privateJson({ booking: existing.data }, 200);
     }
     if (result.error || !result.data) throw new AccessError("The booking could not be confirmed as saved. Retry with the same details or use direct contact.", 503);
+
+    // Await the owner notification before the serverless response ends. Email failure
+    // must not turn a saved booking into a failed request or encourage duplicates.
+    // The duplicate-booking branch above deliberately does not send a second alert.
+    try {
+      const notified = await notifyNewBooking({
+        bookingId: result.data.id,
+        plumberName: business.trading_name,
+        customerName: input.customer_name,
+        customerPhone: formatWhatsApp(input.customer_phone),
+        customerEmail: input.customer_email,
+        suburb: input.suburb,
+        service: input.service,
+        urgency: input.urgency,
+        jobDescription: input.job_description,
+        preferredDatetime: preferred.toISOString(),
+      });
+      if (!notified) console.error("[bookings] Owner notification failed for booking", result.data.id);
+    } catch (error) {
+      console.error("[bookings] Owner notification failed for booking", result.data.id, error);
+    }
     // Never return contact details or the rest of the service-role row.
     return privateJson({ booking: { id: result.data.id, status: result.data.status } }, 201);
   } catch (error) { return accessFailure(error); }
