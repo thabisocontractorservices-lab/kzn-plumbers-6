@@ -1,6 +1,6 @@
-import "server-only";
-import { createHash, randomUUID } from "node:crypto";
-import { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { supabase } from "@/src/supabaseClient";
+import { notifyNewBooking } from "@/lib/email";
 import { z } from "zod";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { AccessError, privateJson, requireSameOrigin, requireUser } from "@/lib/server-access";
