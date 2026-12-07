@@ -82,3 +82,84 @@ function emailShell(title: string, body: string): string {
 function escapeHtml(value: string): string {
   return value.replace(/[&<>'"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#039;", '"': "&quot;" })[character] || character);
 }
+
+export function notifyNewBooking({
+  plumberName,
+  area,
+  customerName,
+  customerPhone,
+  customerEmail,
+  jobDescription,
+  preferredDatetime,
+}: {
+  plumberName: string;
+  area: string;
+  customerName: string;
+  customerPhone: string;
+  customerEmail?: string;
+  jobDescription: string;
+  preferredDatetime: string;
+}) {
+  const when = new Date(preferredDatetime);
+  const whenText = isNaN(when.getTime())
+    ? preferredDatetime
+    : when.toLocaleString("en-ZA", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+
+  return send({
+    subject: `💰 New lead: ${customerName} → ${plumberName}`,
+    html: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto;">
+        <div style="background: #E76F2A; color: white; padding: 20px 24px; border-radius: 12px 12px 0 0;">
+          <h2 style="margin: 0; font-size: 18px;">🔔 New Booking Lead</h2>
+        </div>
+        <div style="background: white; padding: 24px; border: 1px solid #E5E7EB; border-top: none; border-radius: 0 0 12px 12px;">
+          <table style="width: 100%; border-collapse: collapse;">
+            <tr>
+              <td style="padding: 8px 0; color: #6B7280; font-size: 14px; width: 130px;">Plumber</td>
+              <td style="padding: 8px 0; font-size: 14px; font-weight: 600;">${plumberName}</td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 0; color: #6B7280; font-size: 14px;">Area</td>
+              <td style="padding: 8px 0; font-size: 14px;">${area}</td>
+            </tr>
+            <tr><td colspan="2" style="padding-top: 12px;"><hr style="border: none; border-top: 1px solid #E5E7EB;"></td></tr>
+            <tr>
+              <td style="padding: 8px 0; color: #6B7280; font-size: 14px;">Customer</td>
+              <td style="padding: 8px 0; font-size: 14px; font-weight: 600;">${customerName}</td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 0; color: #6B7280; font-size: 14px;">Phone</td>
+              <td style="padding: 8px 0; font-size: 14px;"><a href="tel:${customerPhone}" style="color: #1A5FBE;">${customerPhone}</a></td>
+            </tr>
+            ${customerEmail ? `<tr>
+              <td style="padding: 8px 0; color: #6B7280; font-size: 14px;">Email</td>
+              <td style="padding: 8px 0; font-size: 14px;">${customerEmail}</td>
+            </tr>` : ""}
+            <tr>
+              <td style="padding: 8px 0; color: #6B7280; font-size: 14px;">Preferred time</td>
+              <td style="padding: 8px 0; font-size: 14px;">${whenText}</td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 0; color: #6B7280; font-size: 14px; vertical-align: top;">Job</td>
+              <td style="padding: 8px 0; font-size: 14px;">${jobDescription}</td>
+            </tr>
+          </table>
+          <div style="margin-top: 20px;">
+            <a href="tel:${customerPhone}" style="display: inline-block; background: #E76F2A; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-size: 14px; font-weight: 600;">
+              📞 Call customer now
+            </a>
+            <a href="https://www.kznplumbers.co.za/dashboard/bookings" style="display: inline-block; background: #1A5FBE; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-size: 14px; font-weight: 600; margin-left: 8px;">
+              View in dashboard →
+            </a>
+          </div>
+        </div>
+      </div>
+    `,
+  });
+}
