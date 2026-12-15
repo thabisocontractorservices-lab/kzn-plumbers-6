@@ -20,7 +20,7 @@ export function JobDetails({ description, photos, processing, issue, onDescripti
         Photos &amp; description <span className="text-sm font-normal text-slate-600">(optional)</span>
       </legend>
       <p className="mt-1 text-sm leading-5 text-slate-600" id="quote-tip">
-        <strong className="text-emerald-900">Clear photos and a short description</strong> help your plumber give a more accurate quote. Our goal is 90% accuracy.
+        <strong className="text-emerald-900">Get a more accurate quote</strong><br />Upload clear photos and describe the problem. The more detail you provide, the better your plumber can estimate the cost and avoid unexpected expenses.
       </p>
       <div className="mt-2.5 grid gap-2.5 min-[510px]:grid-cols-[36%_minmax(0,1fr)]">
         <label className="relative flex min-h-[60px] items-center justify-center gap-2 overflow-hidden rounded-xl border border-dashed border-green-600 bg-green-50 px-1 py-2 text-center text-sm font-bold text-[#087a45] hover:bg-green-100 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand min-[510px]:flex-col min-[510px]:gap-1"

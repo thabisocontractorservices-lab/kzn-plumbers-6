@@ -21,7 +21,7 @@ Use **KZN-Matching-Update.zip** for an existing repository based on the supplied
 - Use test data and an isolated database for preview submissions. Route email to test recipients, leave CRM credentials disconnected and set `LEADS_AUTO_NOTIFY=false` for preview if necessary. That switch alone does not disable owner or homeowner email. Profile bookings and quote requests use separate notification settings.
 - On `/` and `/get-estimate`, check mobile and desktop. Add and remove a photo, type a description, get an estimate, go back and check that the fields persist. Confirm that the description and images stay local until the final request. Try choosing a plumber, requesting assistance, and submitting with optional marketing off. Verify the stored description and photos in the admin view and confirm access to contact details after acceptance.
 - After submission, inspect the message and request reference. The default KZN Plumbers destination is 060 992 2848. An existing `NEXT_PUBLIC_KZN_WHATSAPP_NUMBER` override takes precedence. The homeowner chooses whether to send the prepared message. Photos, notes and the private access token are excluded from the WhatsApp draft.
-- The instant price guide uses the job type and urgency. Plumbers can review the photos and description when quoting. The 90% figure is a goal for plumber quotes. No measured accuracy rate was supplied. To evaluate it, compare original written quotes with final prices for the same scope of work.
+- The instant price guide uses the job type and urgency. Plumbers can review the photos and description when quoting.
 
 ## Validation
 
