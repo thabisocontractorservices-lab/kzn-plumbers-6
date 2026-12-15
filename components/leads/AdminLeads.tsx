@@ -178,7 +178,7 @@ type Detail = {
     id: string; ref: string; status: LeadStatus; first_name: string; last_name: string | null; phone: string; whatsapp: string | null; email: string | null;
     area_key: string; area_label: string; suburb: string; postcode: string | null; service_key: string; service_label: string; urgency: string;
     description: string | null; photos: string[]; estimate_low: number | null; estimate_high: number | null; lead_type: string;
-    preferred_plumber: string | null; fallback_allowed: boolean; attribution: Record<string, string>; source: string | null; medium: string | null;
+    preferred_plumber: string | null; plumber_choice: string; fallback_allowed: boolean; attribution: Record<string, string>; source: string | null; medium: string | null;
     campaign: string | null; quality_tags: string[]; admin_notes: string | null; consent_marketing: boolean; created_at: string;
   };
   assignments: { id: string; plumber_id: string; chosen_by: string; status: string; job_value: number | null; decline_reason: string | null; created_at: string; accepted_at: string | null; plumbers: { trading_name: string; slug: string | null; whatsapp_number: string | null } | null }[];
@@ -259,9 +259,11 @@ function LeadDrawer({ id, onClose, onChanged }: { id: string; onClose: () => voi
             <section>
               <div className="flex items-center justify-between">
                 <h3 className="font-bold">Plumbers ({d.assignments.filter((a) => a.status !== "removed").length}/3)</h3>
-                <button onClick={() => setPicker((v) => !v)} className="btn-primary px-3 py-1.5 text-xs">+ Assign plumber</button>
+                {l.fallback_allowed === false && l.plumber_choice !== "kzn"
+                  ? <span className="text-xs font-semibold text-brand-dark">Homeowner choices only</span>
+                  : <button onClick={() => setPicker((v) => !v)} className="btn-primary px-3 py-1.5 text-xs">+ Assign plumber</button>}
               </div>
-              {picker && <PlumberPicker lead={l} onPick={(pid) => { setPicker(false); act({ action: "assign", plumber_id: pid }); }} />}
+              {picker && (l.fallback_allowed !== false || l.plumber_choice === "kzn") && <PlumberPicker lead={l} onPick={(pid) => { setPicker(false); act({ action: "assign", plumber_id: pid }); }} />}
               <ul className="mt-2 space-y-2">
                 {d.assignments.filter((a) => a.status !== "removed").map((a) => (
                   <li key={a.id} className="rounded-xl border p-3 text-sm">

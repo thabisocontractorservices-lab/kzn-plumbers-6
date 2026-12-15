@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { CheckCircle2, Loader2, MessageCircle, Users } from "lucide-react";
+import { CheckCircle2, Copy, Loader2, MessageCircle, Users } from "lucide-react";
 import { formatEstimate, getLeadUrgency, leadWhatsAppMessage, leadWhatsAppUrl } from "@/lib/leads";
 import { trackOutcome } from "@/lib/outcome-events";
 
@@ -21,6 +21,7 @@ export function LeadReceived() {
   const [lead, setLead] = useState<Received | null>(null);
   const [error, setError] = useState<string | null>(null);
   const viewed = useRef(false);
+  const [copyStatus, setCopyStatus] = useState("");
 
   useEffect(() => {
     if (!ref || !token) { setError("We couldn't find that request."); return; }
@@ -47,31 +48,41 @@ export function LeadReceived() {
     return (
       <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-xl">
         <p className="text-gray-700">{error}</p>
-        <Link href="/get-estimate" className="btn-primary mt-4 inline-flex">Start a new request</Link>
+        <Link href="/get-estimate" className="btn mt-4 bg-[#087a45] text-white hover:bg-[#065e37]">Start a new request</Link>
       </div>
     );
   }
   if (!lead) return <div className="flex h-96 items-center justify-center rounded-2xl bg-white shadow-xl"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>;
 
   const estimate = formatEstimate(lead.estimate_low, lead.estimate_high);
-  const waUrl = leadWhatsAppUrl(leadWhatsAppMessage(lead));
+  const draft = leadWhatsAppMessage(lead);
+  const waUrl = leadWhatsAppUrl(draft);
+
+  async function copyMessage() {
+    try {
+      await navigator.clipboard.writeText(draft);
+      setCopyStatus("Message copied.");
+    } catch {
+      setCopyStatus("Select the message above and copy it manually.");
+    }
+  }
 
   return (
     <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl">
-      <div className="bg-brand px-6 py-8 text-center text-white sm:px-10">
-        <p className="text-sm font-semibold uppercase tracking-wide text-white/80">Your estimated cost</p>
+      <div className="bg-brand-light px-5 py-5 text-center text-brand-dark sm:px-10">
+        <p className="text-sm font-semibold uppercase tracking-wide text-brand-dark">Your estimated cost</p>
         {estimate ? (
           <p className="mt-2 font-display text-4xl font-bold sm:text-5xl">{estimate}</p>
         ) : (
-          <p className="mt-2 font-display text-2xl font-bold">The plumber will quote after seeing the job</p>
+          <p className="mt-2 font-display text-2xl font-bold">Ask the plumber to confirm pricing</p>
         )}
-        <p className="mt-2 text-sm text-white/80">
+        <p className="mt-2 text-sm text-brand-dark">
           For {lead.service_label.toLowerCase()} in {lead.suburb} · {getLeadUrgency(lead.urgency)?.label}
         </p>
-        {lead.estimate_note && estimate && <p className="mx-auto mt-3 max-w-md text-xs text-white/70">{lead.estimate_note}</p>}
+        {lead.estimate_note && estimate && <p className="mx-auto mt-3 max-w-md text-xs text-slate-700">{lead.estimate_note}</p>}
       </div>
 
-      <div className="space-y-6 px-6 py-7 sm:px-10">
+      <div className="space-y-5 px-4 py-6 sm:px-8">
         <div className="flex gap-3">
           <CheckCircle2 className="h-7 w-7 shrink-0 text-green-600" />
           <div>
@@ -85,39 +96,44 @@ export function LeadReceived() {
           </div>
         </div>
 
-        {lead.plumbers.length > 0 && (
-          <div className="flex gap-3 rounded-xl bg-gray-50 p-4">
-            <Users className="h-5 w-5 shrink-0 text-brand" />
-            <div className="text-sm text-gray-700">
-              <p className="font-semibold text-gray-900">Sent to {lead.plumbers.length === 1 ? "your chosen plumber" : `your ${lead.plumbers.length} chosen plumbers`}</p>
-              <ul className="mt-1 space-y-0.5">
-                {lead.plumbers.map((p) => <li key={p.name}>{p.name}{p.accepted && <span className="ml-2 font-semibold text-green-700">✓ accepted</span>}</li>)}
-              </ul>
-              <p className="mt-1 text-xs text-gray-500">They&apos;ll contact you once they accept the job.</p>
-            </div>
-          </div>
-        )}
-
-        <div className="rounded-xl border-2 border-whatsapp/40 bg-green-50 p-5">
-          <h2 className="font-bold text-gray-900">Want to speak to us directly?</h2>
-          <p className="mt-1 text-sm text-gray-700">Send us a WhatsApp message and we&apos;ll know exactly which request you&apos;re referring to.</p>
+        <section className="rounded-xl border border-green-200 bg-green-50 p-4 sm:p-5">
+          <h2 className="font-bold text-emerald-950">Let us know on WhatsApp <span className="text-sm font-normal text-emerald-800">(optional)</span></h2>
+          <p className="mt-1 text-sm text-emerald-950">We already have your request. To follow up, review the message and tap Send in WhatsApp.</p>
           <a
             href={waUrl}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => { track("whatsapp_cta_clicked"); trackOutcome("kzn_whatsapp_click", { page: "estimate" }); }}
-            className="btn-whatsapp mt-4 w-full py-3.5 text-base"
+            className="btn mt-4 min-h-[52px] w-full rounded-xl bg-whatsapp px-2 text-center text-base font-bold text-[#063526] hover:bg-whatsapp-dark"
           >
-            <MessageCircle className="h-5 w-5" /> Message KZNPlumbers About My Request
+            <MessageCircle aria-hidden className="h-6 w-6 shrink-0" /> WhatsApp KZN Plumbers
           </a>
-          <p className="mt-3 text-center text-xs text-gray-600">You don&apos;t need to fill in your details again — we&apos;ve already received your request.</p>
-        </div>
+          <details className="mt-3 text-sm">
+            <summary className="cursor-pointer rounded-lg border border-green-200 p-3 font-bold text-emerald-800">Preview or copy the message</summary>
+            <p className="mt-2 whitespace-pre-line break-words rounded-lg bg-white p-3 text-slate-800">{draft}</p>
+            <button type="button" className="mt-2 inline-flex items-center gap-2 py-2 font-bold text-brand" onClick={copyMessage}><Copy size={16} aria-hidden /> Copy message</button>
+            <p role="status" className="text-emerald-900">{copyStatus}</p>
+          </details>
+        </section>
+
+        {lead.plumbers.length > 0 && (
+          <div className="flex gap-3 rounded-xl bg-gray-50 p-4">
+            <Users className="h-5 w-5 shrink-0 text-brand" />
+            <div className="text-sm text-gray-700">
+              <p className="font-semibold text-gray-900">Your request lists {lead.plumbers.length === 1 ? "your chosen plumber" : `your ${lead.plumbers.length} chosen plumbers`}</p>
+              <ul className="mt-1 space-y-0.5">
+                {lead.plumbers.map((p) => <li key={p.name}>{p.name}{p.accepted && <span className="ml-2 font-semibold text-green-700">✓ accepted</span>}</li>)}
+              </ul>
+              <p className="mt-1 text-xs text-gray-500">A plumber can contact you after accepting. Please confirm timing and pricing directly.</p>
+            </div>
+          </div>
+        )}
 
         <p className="text-xs italic leading-relaxed text-gray-500">
           This is an indicative estimate. Final pricing may change after the plumber assesses the job.
         </p>
         <div className="flex flex-wrap gap-3 border-t border-gray-100 pt-5 text-sm">
-          <Link href="/" className="font-semibold text-brand hover:underline">Back to the directory</Link>
+          <Link href="/#directory" className="font-semibold text-brand hover:underline">Back to the directory</Link>
           <span className="text-gray-300">·</span>
           <Link href="/get-estimate" className="font-semibold text-brand hover:underline">Request another job</Link>
         </div>

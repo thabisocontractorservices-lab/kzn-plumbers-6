@@ -79,6 +79,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     switch (input.action) {
       case "assign": {
+        if (lead.fallback_allowed === false && lead.plumber_choice !== "kzn") {
+          throw new AccessError("The homeowner requested their chosen plumbers only. Ask them to submit a new request for a different plumber.", 409);
+        }
         const p = await admin.from("plumbers").select("id, trading_name, profile_id").eq("id", input.plumber_id).maybeSingle();
         if (!p.data) throw new AccessError("Plumber not found.", 404);
         if (!p.data.profile_id) throw new AccessError("Only claimed plumbers can receive leads.", 409);
