@@ -97,10 +97,11 @@ export type EstimateRule = { service_key: string; low: number | null; high: numb
 
 /** Rounded indicative range. Emergency/today jobs carry the after-hours premium plumbers usually charge. */
 export function estimateRange(rule: EstimateRule | null | undefined, urgency: string): { low: number; high: number } | null {
-  if (!rule || rule.low == null || rule.high == null || rule.low <= 0 || rule.high < rule.low) return null;
+  if (!rule || rule.low == null || rule.high == null || !Number.isFinite(rule.low) || !Number.isFinite(rule.high) || rule.low <= 0 || rule.high < rule.low) return null;
   const m = getLeadUrgency(urgency)?.multiplier ?? 1;
   const round = (v: number) => Math.round(v / 50) * 50;
-  return { low: round(rule.low * m), high: round(rule.high * m) };
+  const low = round(rule.low * m);
+  return low > 0 ? { low, high: round(rule.high * m) } : null;
 }
 
 export function formatRandWhole(value: number): string {
@@ -214,7 +215,7 @@ export function deriveSource(a: Attribution): { source: string; medium: string; 
 export function leadWhatsAppMessage(l: { ref: string; service_label: string; suburb: string; area_label: string; urgency: string }): string {
   const urgency = getLeadUrgency(l.urgency)?.label ?? l.urgency;
   return [
-    "Hi KZNPlumbers 👋",
+    "Hi KZN Plumbers 👋",
     "I've just submitted a plumbing request through your website.",
     "",
     `Reference: ${l.ref}`,
@@ -222,7 +223,7 @@ export function leadWhatsAppMessage(l: { ref: string; service_label: string; sub
     `Area: ${l.suburb}, ${l.area_label}`,
     `Urgency: ${urgency}`,
     "",
-    "I've received the estimated price range and I'd like help finding a plumber.",
+    "I'd like help with my request. Please let me know the next step.",
   ].join("\n");
 }
 

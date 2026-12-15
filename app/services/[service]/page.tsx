@@ -77,7 +77,7 @@ export default async function ServicePage({
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/") },
-        { "@type": "ListItem", position: 2, name: "Plumbing services", item: absoluteUrl("/#services") },
+        { "@type": "ListItem", position: 2, name: "Plumbing services", item: absoluteUrl("/directory#services") },
         { "@type": "ListItem", position: 3, name: guide.name, item: absoluteUrl(canonical) },
       ],
     },
@@ -152,7 +152,7 @@ export default async function ServicePage({
             <div className="mt-7 rounded-2xl border border-slate-200 bg-white p-8 text-center">
               <h2 className="font-display text-xl font-bold text-slate-950">No matching providers are published yet</h2>
               <p className="mt-2 text-sm text-slate-600">Use the full directory and describe the job when contacting a plumber.</p>
-              <Link href={`/?service=${guide.slug}`} className="btn-primary mt-5">Search the directory</Link>
+              <Link href={`/directory?service=${guide.slug}`} className="btn-primary mt-5">Search the directory</Link>
             </div>
           )}
 
@@ -201,7 +201,7 @@ export default async function ServicePage({
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             {DIRECTORY_AREAS.map((area) => (
-              <Link key={area.key} href={`/?area=${area.key}&service=${guide.slug}`} className="rounded-full border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:border-brand hover:text-brand">
+              <Link key={area.key} href={`/directory?area=${area.key}&service=${guide.slug}`} className="rounded-full border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:border-brand hover:text-brand">
                 {area.label}
               </Link>
             ))}

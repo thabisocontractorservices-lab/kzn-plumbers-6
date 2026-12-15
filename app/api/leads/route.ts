@@ -14,16 +14,15 @@ import {
   MAX_PLUMBERS_PER_LEAD,
   cleanAttribution,
   deriveSource,
-  estimateRange,
   getLeadArea,
   getLeadService,
-  type EstimateRule,
 } from "@/lib/leads";
 import {
   LEAD_PHOTO_BUCKET,
   LEADS_ADMIN_EMAIL,
   adminLeadEmail,
   getEligiblePlumber,
+  readLeadEstimate,
   hashIp,
   homeownerConfirmationEmail,
   isLeadSchemaMissing,
@@ -124,12 +123,16 @@ export async function POST(request: NextRequest) {
     // Requested plumber (from a profile page) and homeowner-chosen plumbers — re-checked on the server.
     const requestedIds = Array.from(new Set([input.preferred_plumber_id, ...input.plumber_ids].filter(Boolean) as string[])).slice(0, MAX_PLUMBERS_PER_LEAD);
     const chosen = (await Promise.all(requestedIds.map((id) => getEligiblePlumber(id, service.key, input.urgency)))).filter(Boolean) as NonNullable<Awaited<ReturnType<typeof getEligiblePlumber>>>[];
+    if (chosen.length !== requestedIds.length) {
+      return privateJson({ error: "A selected plumber is no longer taking requests. Please review your choices." }, 409);
+    }
     const preferred = input.preferred_plumber_id ? chosen.find((p) => p.id === input.preferred_plumber_id) ?? null : null;
     const leadType = preferred ? "requested_plumber" : "marketplace";
 
-    // Estimate
-    const ruleRes = await admin.from("estimate_rules").select("service_key, low, high, note").eq("service_key", service.key).eq("active", true).maybeSingle();
-    const estimate = estimateRange(ruleRes.data as EstimateRule | null, input.urgency);
+    // A pricing outage should not cost a homeowner their request.
+    const estimate = await readLeadEstimate(service.key, input.urgency)
+      .then((preview) => preview.range)
+      .catch(() => { console.warn("[leads] estimate unavailable at submission"); return null; });
 
     const attribution = cleanAttribution(input.attribution);
     const src = deriveSource(attribution);
@@ -139,7 +142,7 @@ export async function POST(request: NextRequest) {
       status: chosen.length ? "sent" : "new",
       plumber_choice: chosen.length ? "homeowner" : "kzn",
       preferred_plumber_id: preferred?.id ?? null,
-      fallback_allowed: preferred ? input.fallback_allowed : true,
+      fallback_allowed: chosen.length === 0 || input.fallback_allowed,
       first_name: input.first_name, last_name: input.last_name || null,
       phone, whatsapp, email: input.email ? input.email.toLowerCase() : null,
       area_key: area.key, area_label: area.label, suburb: input.suburb, postcode: input.postcode || null,

@@ -46,6 +46,7 @@ describe("technical SEO safeguards", () => {
   it("bounds public result payloads", () => {
     expect(read("lib/directory-data.ts")).toContain("Math.min(24");
     expect(read("app/api/plumbers/route.ts")).toContain(".max(24)");
-    expect(read("app/page.tsx")).toContain("searchPublicPlumbers");
+    expect(read("app/directory/page.tsx")).toContain("searchPublicPlumbers");
+    expect(read("app/page.tsx")).not.toContain("searchPublicPlumbers");
   });
 });

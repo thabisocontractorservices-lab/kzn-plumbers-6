@@ -11,16 +11,8 @@ export function Navbar() {
           <Image src="/logo.svg" alt="" width={180} height={36} priority className="h-9 w-auto brightness-0 invert" />
         </Link>
 
-        <div className="hidden items-center gap-1 md:flex">
-          <Link href="/#directory-results" className="rounded-lg px-3 py-2 text-sm font-bold text-white/85 hover:bg-white/10 hover:text-white">Find a plumber</Link>
-          <Link href="/#regions" className="rounded-lg px-3 py-2 text-sm font-bold text-white/85 hover:bg-white/10 hover:text-white">Areas</Link>
-          <Link href="/#services" className="rounded-lg px-3 py-2 text-sm font-bold text-white/85 hover:bg-white/10 hover:text-white">Services</Link>
-          <Link href="/trust" className="rounded-lg px-3 py-2 text-sm font-bold text-white/85 hover:bg-white/10 hover:text-white">How we verify</Link>
-          <Link href="/blog" className="rounded-lg px-3 py-2 text-sm font-bold text-white/85 hover:bg-white/10 hover:text-white">Guides</Link>
-        </div>
-
         <div className="flex items-center gap-2">
-          <Link href="/get-estimate" className="hidden rounded-lg bg-green-600 px-3.5 py-2 text-sm font-bold text-white shadow hover:bg-green-700 sm:inline-flex">Free estimate</Link>
+          <Link href="/#how-it-works" className="hidden md:inline-flex rounded-lg px-3 py-2 text-sm font-bold text-white hover:bg-white/10">How it works</Link>
           <AuthNav />
           <MobileMenu />
         </div>

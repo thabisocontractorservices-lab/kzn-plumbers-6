@@ -28,7 +28,7 @@ export default function HelpPage() {
         <HelpSection icon={Search} title="Finding and comparing a plumber">
           <p>Choose the area, job type and urgency on the homepage. Read the verification label, check recent visible reviews, ask for a written and itemised quote, and confirm who will issue any required certificate.</p>
           <p>A directory record is not an endorsement. Contact two or three suitable providers for non-emergency work and compare the full scope rather than the lowest headline price.</p>
-          <Link href="/" className="text-brand font-bold hover:underline">Search the directory</Link>
+          <Link href="/directory" className="text-brand font-bold hover:underline">Search the directory</Link>
         </HelpSection>
 
         <HelpSection icon={ShieldCheck} title="Understanding verification">

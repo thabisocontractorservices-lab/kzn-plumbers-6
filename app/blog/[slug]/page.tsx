@@ -68,7 +68,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           <p className="mt-2 text-sm text-slate-600">See a free price estimate in under a minute, then choose up to 3 reviewed local plumbers to quote.</p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <Link href="/get-estimate" className="btn bg-green-600 text-white hover:bg-green-700">Get a free estimate</Link>
-            <Link href="/#directory-results" className="btn-secondary">Search the directory</Link>
+            <Link href="/directory#directory-results" className="btn-secondary">Search the directory</Link>
           </div>
         </aside>
         <nav aria-label="Find plumbers by area and service" className="mt-8 grid gap-6 sm:grid-cols-2">

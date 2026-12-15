@@ -124,9 +124,9 @@ export default async function SeoContentPage({ params }: { params: Promise<{ slu
           </section>
         )}
 
-        {areaMatch && plumbers.length === 0 && <p className="mx-auto max-w-5xl px-4 pt-8 text-sm text-slate-600 sm:px-6">No matching directory records were found for these criteria. <Link href="/" className="font-semibold text-brand underline">Browse the directory</Link> and confirm services and coverage directly with the business.</p>}
+        {areaMatch && plumbers.length === 0 && <p className="mx-auto max-w-5xl px-4 pt-8 text-sm text-slate-600 sm:px-6">No matching directory records were found for these criteria. <Link href="/directory" className="font-semibold text-brand underline">Browse the directory</Link> and confirm services and coverage directly with the business.</p>}
 
-        {!areaMatch && <p className="mx-auto max-w-5xl px-4 pt-8 text-sm text-slate-600 sm:px-6">This guide does not have a town that can be matched narrowly to existing directory area labels. No broad KZN provider set is presented as local coverage. <Link href="/" className="font-semibold text-brand underline">Choose an area in the directory</Link>.</p>}
+        {!areaMatch && <p className="mx-auto max-w-5xl px-4 pt-8 text-sm text-slate-600 sm:px-6">This guide does not have a town that can be matched narrowly to existing directory area labels. No broad KZN provider set is presented as local coverage. <Link href="/directory" className="font-semibold text-brand underline">Choose an area in the directory</Link>.</p>}
 
         <div className="mx-auto grid max-w-5xl gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[minmax(0,1fr)_260px]">
           {landing ? (

@@ -11,7 +11,7 @@ export default function NotFound() {
           the URL might be slightly off.
         </p>
         <div className="flex gap-3 justify-center flex-wrap">
-          <Link href="/" className="btn-primary">
+          <Link href="/directory" className="btn-primary">
             Browse plumbers
           </Link>
           <Link href="/register" className="btn-secondary">

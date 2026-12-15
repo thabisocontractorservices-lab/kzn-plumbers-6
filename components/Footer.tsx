@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { REGIONS } from "@/lib/regions";
+
 
 export function Footer() {
   return (
@@ -9,14 +9,18 @@ export function Footer() {
         <div>
           <Image src="/logo.svg" alt="KZN Plumbers Directory" width={190} height={36} className="h-9 w-auto brightness-0 invert" />
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-400">
-            A KwaZulu-Natal-specific directory for comparing plumbing businesses by area, listed service and transparent verification state.
+            Get a price guide and request plumbing help across KwaZulu-Natal.
           </p>
           <p className="mt-4 max-w-sm text-xs leading-relaxed text-slate-500">
             KZN Plumbers is not a plumbing company, regulator or guarantee of workmanship. Confirm scope, price, availability and required credentials directly.
           </p>
         </div>
 
-        <FooterCol title="Browse by area" links={REGIONS.slice(0, 6).map((region) => ({ href: `/plumbers/${region.slug}`, label: region.shortName }))} />
+        <FooterCol title="KZN Plumbers" links={[
+          { href: "/#estimate", label: "Get an estimate" },
+          { href: "/#how-it-works", label: "How it works" },
+          { href: "/blog", label: "Guides" },
+        ]} />
         <FooterCol
           title="Homeowner help"
           links={[

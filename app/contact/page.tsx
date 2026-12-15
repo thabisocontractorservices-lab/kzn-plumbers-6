@@ -79,7 +79,7 @@ export default async function ContactPage({searchParams}:{searchParams:Promise<{
                 We&apos;re a directory, not a plumbing company. For urgent plumbing issues, search our directory for
                 24/7 emergency plumbers in your area.
               </p>
-              <a href="/?filter=emergency" className="text-sm text-brand font-semibold hover:underline">
+              <a href="/directory?filter=emergency" className="text-sm text-brand font-semibold hover:underline">
                 Find emergency plumbers →
               </a>
             </div>

@@ -1,0 +1,139 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { cookies } from "next/headers";
+import { ArrowRight, BadgeCheck, Building2, MapPin, ShieldQuestion, Wrench } from "lucide-react";
+import { DirectorySearch } from "@/components/DirectorySearch";
+import { DIRECTORY_SERVICES } from "@/lib/directory";
+import { DIRECTORY_AREA_COOKIE, INVALID_DIRECTORY_AREA_MESSAGE, resolveHomepageDirectorySearch } from "@/lib/directory-location";
+import { REGIONS } from "@/lib/regions";
+import { getPublicDirectoryStats, searchPublicPlumbers } from "@/lib/directory-data";
+
+export const revalidate = 300;
+
+export const metadata: Metadata = {
+  title: "Plumber directory | KZN Plumbers",
+  description: "Compare local plumbers by service and area across KwaZulu-Natal.",
+  alternates: { canonical: "/directory" },
+};
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default async function DirectoryPage({ searchParams }: { searchParams: SearchParams }) {
+  // Resolve the user's coarse preference before fetching SSR results. Reading
+  // cookies makes this page request-specific; the API remains URL-only.
+  const [input, cookieStore] = await Promise.all([searchParams, cookies()]);
+  const { search, areaSource, invalidArea } = resolveHomepageDirectorySearch(input, cookieStore.get(DIRECTORY_AREA_COOKIE)?.value);
+  const [directory, stats] = await Promise.allSettled([
+    invalidArea ? Promise.resolve(null) : searchPublicPlumbers(search),
+    getPublicDirectoryStats(),
+  ]);
+  const initialResult = directory.status === "fulfilled" ? directory.value : null;
+  const initialError = invalidArea ? INVALID_DIRECTORY_AREA_MESSAGE : directory.status === "rejected"
+    ? "The directory could not load. This is a read error, not a report of zero matching businesses. Please try again shortly."
+    : null;
+  const totalRecords = stats.status === "fulfilled" ? stats.value.records : null;
+  const claimedBusinesses = stats.status === "fulfilled" ? stats.value.claimed : null;
+
+  return (
+    <>
+      <header className="bg-brand-light px-4 py-8 text-center text-brand-dark">
+        <h1 className="text-3xl font-bold">KZN plumber directory</h1>
+        <Link href="/get-estimate" className="btn mt-4 bg-green-700 text-white hover:bg-green-800">Get a free estimate</Link>
+      </header>
+      <DirectorySearch
+        key={JSON.stringify(search)}
+        directoryStats={totalRecords !== null && claimedBusinesses !== null ? { records: totalRecords, claimed: claimedBusinesses } : null}
+        initialResult={initialResult}
+        initialSearch={search}
+        initialAreaSource={areaSource}
+        initialError={initialError}
+      />
+
+      <section className="border-y border-slate-200 bg-white px-4 py-14 sm:px-6">
+        <div className="mx-auto max-w-7xl">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">How to compare plumbers</p>
+            <h2 className="mt-2 font-display text-3xl font-bold text-slate-950">What the profile labels mean</h2>
+            <p className="mt-3 text-slate-600">Check what each label covers before choosing a plumber. A directory listing alone does not guarantee workmanship.</p>
+          </div>
+          <div className="mt-8 grid gap-4 md:grid-cols-3">
+            <TrustCard icon={BadgeCheck} title="Credential verified" text="A recorded evidence source, check date and unexpired review period are required. This is not a workmanship guarantee." tone="emerald" />
+            <TrustCard icon={Building2} title="Business claimed" text="The business controls the profile, but its professional credential may still need checking." tone="blue" />
+            <TrustCard icon={ShieldQuestion} title="Directory record" text="An unclaimed public record. Contact details and availability should be confirmed directly." tone="slate" />
+          </div>
+          <Link href="/trust" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-brand hover:underline">
+            Read the verification method <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
+
+      <section id="regions" className="scroll-mt-24 px-4 py-14 sm:px-6">
+        <div className="mx-auto max-w-7xl">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">Regional collections</p>
+              <h2 className="mt-2 font-display text-3xl font-bold text-slate-950">Browse plumbers by KZN area</h2>
+            </div>
+            <p className="max-w-lg text-sm text-slate-600">Choose an area to see local plumbers and advice for your neighbourhood.</p>
+          </div>
+          <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {REGIONS.map((region) => (
+              <Link key={region.slug} href={`/plumbers/${region.slug}`} className="group rounded-xl border border-slate-200 bg-white p-5 hover:border-brand hover:shadow-md">
+                <MapPin className="h-5 w-5 text-brand" aria-hidden="true" />
+                <h3 className="mt-3 font-display text-xl font-bold text-slate-950 group-hover:text-brand">{region.name}</h3>
+                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-600">{region.intro}</p>
+                <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-brand">View local plumbers <ArrowRight className="h-4 w-4" /></span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="services" className="scroll-mt-24 bg-slate-900 px-4 py-14 text-white sm:px-6">
+        <div className="mx-auto max-w-7xl">
+          <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-300">Start with the problem</p>
+              <h2 className="mt-2 font-display text-3xl font-bold">Browse plumbing services</h2>
+              <p className="mt-3 text-sm leading-relaxed text-slate-300">See who offers each service and what to ask before booking.</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {DIRECTORY_SERVICES.slice(0, 6).map((item) => (
+                <Link key={item.key} href={`/services/${item.key}`} className="group flex items-center gap-3 rounded-xl border border-white/15 bg-white/5 p-4 hover:border-sky-400 hover:bg-white/10">
+                  <Wrench className="h-5 w-5 text-sky-300" aria-hidden="true" />
+                  <span className="font-bold">{item.label}</span>
+                  <ArrowRight className="ml-auto h-4 w-4 text-slate-400 group-hover:text-white" aria-hidden="true" />
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function TrustCard({
+  icon: Icon,
+  title,
+  text,
+  tone,
+}: {
+  icon: typeof BadgeCheck;
+  title: string;
+  text: string;
+  tone: "emerald" | "blue" | "slate";
+}) {
+  const style = {
+    emerald: "border-emerald-200 bg-emerald-50 text-emerald-900",
+    blue: "border-blue-200 bg-blue-50 text-blue-900",
+    slate: "border-slate-200 bg-slate-50 text-slate-900",
+  }[tone];
+  return (
+    <article className={`rounded-xl border p-5 ${style}`}>
+      <Icon className="h-5 w-5" aria-hidden="true" />
+      <h3 className="mt-3 font-display text-lg font-bold">{title}</h3>
+      <p className="mt-2 text-sm leading-relaxed opacity-85">{text}</p>
+    </article>
+  );
+}

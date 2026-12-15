@@ -7,6 +7,7 @@ const server = vi.hoisted(() => ({ cookies: vi.fn(), directory: vi.fn(), stats: 
 vi.mock("next/headers", () => ({ cookies: server.cookies }));
 vi.mock("../lib/directory-data", () => ({ searchPublicPlumbers: server.directory, getPublicDirectoryStats: server.stats }));
 vi.mock("../components/DirectorySearch", () => ({ DirectorySearch: () => null }));
+import DirectoryPage from "../app/directory/page";
 import HomePage from "../app/page";
 import { GET } from "../app/api/plumbers/route";
 
@@ -95,7 +96,7 @@ describe("coarse directory area preferences", () => {
   });
 });
 
-describe("homepage SSR and URL-only API boundary (mocked, no network)", () => {
+describe("directory SSR and URL-only API boundary (mocked, no network)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     server.cookies.mockResolvedValue({ get: (name: string) => name === DIRECTORY_AREA_COOKIE ? { value: "durban" } : undefined });
@@ -103,10 +104,16 @@ describe("homepage SSR and URL-only API boundary (mocked, no network)", () => {
     server.stats.mockResolvedValue({ records: 0, claimed: 0 });
   });
 
+  it("skips listing and stats queries on the landing page", async () => {
+    await HomePage({ searchParams: Promise.resolve({ area: "ballito" }) });
+    expect(server.directory).not.toHaveBeenCalled();
+    expect(server.stats).not.toHaveBeenCalled();
+  });
+
   it("waits for the cookie before running the first listing fetch", async () => {
     let release!: (store: { get: () => { value: string } }) => void;
     server.cookies.mockReturnValueOnce(new Promise((resolveCookie) => { release = resolveCookie; }));
-    const page = HomePage({ searchParams: Promise.resolve({ sort: "name" }) });
+    const page = DirectoryPage({ searchParams: Promise.resolve({ sort: "name" }) });
     expect(server.directory).not.toHaveBeenCalled();
     release({ get: () => ({ value: "ballito" }) });
     await page;
@@ -114,10 +121,10 @@ describe("homepage SSR and URL-only API boundary (mocked, no network)", () => {
   });
 
   it("fetches explicit All KZN but does not fetch listings for an unknown URL area", async () => {
-    await HomePage({ searchParams: Promise.resolve({ area: "" }) });
+    await DirectoryPage({ searchParams: Promise.resolve({ area: "" }) });
     expect(server.directory).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ area: "" }));
     server.directory.mockClear();
-    await HomePage({ searchParams: Promise.resolve({ area: "not-a-real-area" }) });
+    await DirectoryPage({ searchParams: Promise.resolve({ area: "not-a-real-area" }) });
     expect(server.directory).not.toHaveBeenCalled();
   });
 

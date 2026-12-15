@@ -1,26 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { ArrowRight, BadgeCheck, Building2, MapPin, ShieldQuestion, Wrench } from "lucide-react";
-import { DirectorySearch } from "@/components/DirectorySearch";
-import { DIRECTORY_SERVICES } from "@/lib/directory";
-import { DIRECTORY_AREA_COOKIE, INVALID_DIRECTORY_AREA_MESSAGE, resolveHomepageDirectorySearch } from "@/lib/directory-location";
-import { REGIONS } from "@/lib/regions";
+import { EstimateHero } from "@/components/leads/EstimateHero";
+import { DIRECTORY_AREA_COOKIE, resolveHomepageDirectorySearch } from "@/lib/directory-location";
 import { safeJsonLd } from "@/lib/json-ld";
 import { absoluteUrl, SITE_NAME, SITE_URL } from "@/lib/site";
-import { getPublicDirectoryStats, searchPublicPlumbers } from "@/lib/directory-data";
 
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "Find Plumbers in KwaZulu-Natal | KZN Plumbers Directory",
+  title: "Get a free plumbing estimate | KZN Plumbers",
   description:
-    "Compare plumbers across KwaZulu-Natal by service area, job type, credential status and availability. Contact businesses directly by phone or WhatsApp.",
+    "Get a free plumbing cost estimate, describe your job and let KZN Plumbers find a local plumber.",
   alternates: { canonical: "/" },
   openGraph: {
     title: "Find Plumbers in KwaZulu-Natal",
     description:
-      "A KZN-specific plumber directory with transparent verification labels, local service filters and direct contact.",
+      "Check your estimated cost and request help finding a local plumber.",
     url: SITE_URL,
     siteName: SITE_NAME,
     type: "website",
@@ -31,21 +27,9 @@ export const metadata: Metadata = {
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function HomePage({ searchParams }: { searchParams: SearchParams }) {
-  // Resolve the user's coarse preference before fetching SSR results. Reading
   // cookies makes this page request-specific; the API remains URL-only.
   const [input, cookieStore] = await Promise.all([searchParams, cookies()]);
-  const { search, areaSource, invalidArea } = resolveHomepageDirectorySearch(input, cookieStore.get(DIRECTORY_AREA_COOKIE)?.value);
-  const [directory, stats] = await Promise.allSettled([
-    invalidArea ? Promise.resolve(null) : searchPublicPlumbers(search),
-    getPublicDirectoryStats(),
-  ]);
-  const initialResult = directory.status === "fulfilled" ? directory.value : null;
-  const initialError = invalidArea ? INVALID_DIRECTORY_AREA_MESSAGE : directory.status === "rejected"
-    ? "The directory could not load. This is a read error, not a report of zero matching businesses. Please try again shortly."
-    : null;
-  const totalRecords = stats.status === "fulfilled" ? stats.value.records : null;
-  const claimedBusinesses = stats.status === "fulfilled" ? stats.value.claimed : null;
-
+  const { search } = resolveHomepageDirectorySearch(input, cookieStore.get(DIRECTORY_AREA_COOKIE)?.value);
   const structuredData = [
     {
       "@context": "https://schema.org",
@@ -63,7 +47,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
       url: SITE_URL,
       potentialAction: {
         "@type": "SearchAction",
-        target: `${SITE_URL}/?q={search_term_string}`,
+        target: `${SITE_URL}/directory?q={search_term_string}`,
         "query-input": "required name=search_term_string",
       },
     },
@@ -79,135 +63,25 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
         />
       ))}
 
-      <section className="relative overflow-hidden bg-slate-950 px-4 pb-20 pt-14 text-white sm:px-6 sm:pb-24 sm:pt-20">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_75%_15%,rgba(56,189,248,0.22),transparent_30%),linear-gradient(135deg,#082f49_0%,#0f172a_54%,#020617_100%)]" />
-        <div className="relative mx-auto max-w-7xl">
-          <p className="mb-4 text-xs font-bold uppercase tracking-[0.18em] text-sky-300">
-            Built for KwaZulu-Natal homeowners
-          </p>
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)] lg:items-end">
-            <div>
-              <h1 className="max-w-4xl font-display text-4xl font-bold leading-[1.05] sm:text-5xl lg:text-6xl">
-                Find a plumber who actually serves your part of KZN.
-              </h1>
-              <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-200 sm:text-lg">
-                Search by job, area and urgency. See whether a credential was checked, a business claimed its profile, or a listing is an unclaimed directory record—before you make contact.
-              </p>
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <Link href="/get-estimate" className="btn bg-green-600 px-6 py-3.5 text-base text-white shadow-lg hover:bg-green-700">Get My Free Estimate</Link>
-                <span className="text-sm text-slate-300">Price range in under 60 seconds · choose up to 3 plumbers</span>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-white/15 bg-white/8 p-4 backdrop-blur">
-              <HeroStat value={totalRecords !== null ? totalRecords.toLocaleString() : "—"} label="Directory records" />
-              <HeroStat value={claimedBusinesses !== null ? claimedBusinesses.toLocaleString() : "—"} label="Claimed profiles" />
-            </div>
-          </div>
-        </div>
-      </section>
+      <EstimateHero home initialArea={search.area} initialService={search.service} initialUrgency={search.emergency ? "emergency" : ""} />
 
-      <DirectorySearch
-        key={JSON.stringify(search)}
-        initialResult={initialResult}
-        initialSearch={search}
-        initialAreaSource={areaSource}
-        initialError={initialError}
-      />
-
-      <section className="border-y border-slate-200 bg-white px-4 py-14 sm:px-6">
-        <div className="mx-auto max-w-7xl">
-          <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">Read the label, not the marketing</p>
-            <h2 className="mt-2 font-display text-3xl font-bold text-slate-950">Three different trust states</h2>
-            <p className="mt-3 text-slate-600">A claimed listing and a checked professional credential are not the same thing. The directory keeps them separate. Being published is not an endorsement.</p>
-          </div>
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-            <TrustCard icon={BadgeCheck} title="Credential verified" text="A recorded evidence source, check date and unexpired review period are required. This is not a workmanship guarantee." tone="emerald" />
-            <TrustCard icon={Building2} title="Business claimed" text="The business controls the profile, but its professional credential may still need checking." tone="blue" />
-            <TrustCard icon={ShieldQuestion} title="Directory record" text="An unclaimed public record. Contact details and availability should be confirmed directly." tone="slate" />
-          </div>
-          <Link href="/trust" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-brand hover:underline">
-            Read the verification method <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
-
-      <section id="regions" className="scroll-mt-24 px-4 py-14 sm:px-6">
-        <div className="mx-auto max-w-7xl">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">Regional collections</p>
-              <h2 className="mt-2 font-display text-3xl font-bold text-slate-950">Browse plumbers by KZN area</h2>
-            </div>
-            <p className="max-w-lg text-sm text-slate-600">These pages show local inventory first, then area-specific guidance—not interchangeable town-name articles.</p>
-          </div>
-          <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {REGIONS.map((region) => (
-              <Link key={region.slug} href={`/plumbers/${region.slug}`} className="group rounded-xl border border-slate-200 bg-white p-5 hover:border-brand hover:shadow-md">
-                <MapPin className="h-5 w-5 text-brand" aria-hidden="true" />
-                <h3 className="mt-3 font-display text-xl font-bold text-slate-950 group-hover:text-brand">{region.name}</h3>
-                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-600">{region.intro}</p>
-                <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-brand">View local plumbers <ArrowRight className="h-4 w-4" /></span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="services" className="scroll-mt-24 bg-slate-900 px-4 py-14 text-white sm:px-6">
-        <div className="mx-auto max-w-7xl">
-          <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-300">Start with the problem</p>
-              <h2 className="mt-2 font-display text-3xl font-bold">Find the right capability, not just the nearest number.</h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-300">Service pages explain what to ask and show businesses that list the relevant capability.</p>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {DIRECTORY_SERVICES.slice(0, 6).map((item) => (
-                <Link key={item.key} href={`/services/${item.key}`} className="group flex items-center gap-3 rounded-xl border border-white/15 bg-white/5 p-4 hover:border-sky-400 hover:bg-white/10">
-                  <Wrench className="h-5 w-5 text-sky-300" aria-hidden="true" />
-                  <span className="font-bold">{item.label}</span>
-                  <ArrowRight className="ml-auto h-4 w-4 text-slate-400 group-hover:text-white" aria-hidden="true" />
-                </Link>
-              ))}
-            </div>
-          </div>
-        </div>
+      <section id="how-it-works" className="mx-auto max-w-6xl scroll-mt-16 px-5 py-12 text-brand-dark">
+        <h2 className="text-3xl font-bold">How it works</h2>
+        <ol className="my-6 grid gap-5 md:grid-cols-3">
+          {[
+            ["Describe the job", "Tell us what needs fixing, where you are and how soon you need help. No account needed."],
+            ["Check the estimate", "See a price range and let us find a plumber, or choose up to three yourself."],
+            ["Review your request", "Add photos and details, then send your request. You can also follow up on WhatsApp."],
+          ].map(([title, body], i) => (
+            <li key={title} className="rounded-2xl border border-slate-200 bg-white p-5">
+              <h3 className="mb-2 text-lg font-bold"><span className="text-green-700">{i + 1}. </span>{title}</h3>
+              <p className="text-slate-600">{body}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="mb-6">The estimate is a guide. Confirm the final price, call-out fee and appointment with the plumber.</p>
+        <Link href="#estimate" className="btn bg-green-700 text-white hover:bg-green-800">Get my free estimate</Link>
       </section>
     </>
-  );
-}
-
-function HeroStat({ value, label }: { value: string; label: string }) {
-  return (
-    <div>
-      <div className="font-display text-2xl font-bold text-white sm:text-3xl">{value}</div>
-      <div className="mt-1 text-[10px] font-bold uppercase tracking-wider text-slate-300">{label}</div>
-    </div>
-  );
-}
-
-function TrustCard({
-  icon: Icon,
-  title,
-  text,
-  tone,
-}: {
-  icon: typeof BadgeCheck;
-  title: string;
-  text: string;
-  tone: "emerald" | "blue" | "slate";
-}) {
-  const style = {
-    emerald: "border-emerald-200 bg-emerald-50 text-emerald-900",
-    blue: "border-blue-200 bg-blue-50 text-blue-900",
-    slate: "border-slate-200 bg-slate-50 text-slate-900",
-  }[tone];
-  return (
-    <article className={`rounded-xl border p-5 ${style}`}>
-      <Icon className="h-5 w-5" aria-hidden="true" />
-      <h3 className="mt-3 font-display text-lg font-bold">{title}</h3>
-      <p className="mt-2 text-sm leading-relaxed opacity-85">{text}</p>
-    </article>
   );
 }

@@ -3,9 +3,12 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { AccessError } from "@/lib/server-access";
+import { hasCurrentCredentialEvidence, isTakingWork, type AvailabilityInput, type VerificationInput } from "@/lib/verification";
 import { SITE_URL } from "@/lib/site";
 import {
   doesService,
+  estimateRange,
+  type EstimateRule,
   formatEstimate,
   getLeadUrgency,
   plumberScore,
@@ -48,6 +51,16 @@ export function leadSchemaError(): AccessError {
   return new AccessError("The quote request system is being set up. Please WhatsApp us in the meantime.", 503);
 }
 
+/** Preview and submission share active pricing rules. Never accept a price from the browser. */
+export async function readLeadEstimate(service: string, urgency: string) {
+  const { data, error } = await getSupabaseAdmin().from("estimate_rules")
+    .select("service_key, low, high, note").eq("service_key", service).eq("active", true).maybeSingle();
+  if (error) throw new AccessError("Price estimates are temporarily unavailable.", 503);
+  const rule = data as EstimateRule | null;
+  const range = estimateRange(rule, urgency);
+  return { range, note: range ? rule?.note ?? null : null };
+}
+
 // ── Eligible plumbers ───────────────────────────────────────────────────────
 
 export type LeadPlumberCard = {
@@ -59,15 +72,17 @@ export type LeadPlumberCard = {
   rating: number | null;
   review_count: number;
   verified: boolean;
+  taking_work: boolean;
+  hourly_rate: number | null;
   emergency: boolean;
   services: string[];
   score: number;
 };
 
-type PlumberRow = {
+type PlumberRow = AvailabilityInput & VerificationInput & {
   id: string; trading_name: string; slug: string | null; area: string; service_areas: string[] | null;
   specialties: string[] | null; google_rating: number | null; google_review_count: number | null;
-  verification_state: string | null; is_emergency: boolean | null; accepts_new_work: boolean | null;
+  hourly_rate?: number | null; is_emergency: boolean | null;
   profile_id: string | null; leads_enabled?: boolean;
 };
 
@@ -110,8 +125,11 @@ async function decorate(admin: SupabaseClient, rows: PlumberRow[], serviceKey: s
   return rows.map((r) => {
     const ph = photoMap.get(r.id);
     const rv = reviewMap.get(r.id);
+    const verified = hasCurrentCredentialEvidence(r);
+    const takingWork = isTakingWork(r);
     const rankable: RankablePlumber = {
-      ...r, has_photo: Boolean(ph?.profile), photo_count: ph?.count ?? 0,
+      ...r, verification_state: verified ? "credential_verified" : null, accepts_new_work: takingWork,
+      has_photo: Boolean(ph?.profile), photo_count: ph?.count ?? 0,
       internal_rating: rv ? rv.sum / rv.count : null, internal_review_count: rv?.count ?? 0,
     };
     const gCount = r.google_review_count || 0;
@@ -124,7 +142,9 @@ async function decorate(admin: SupabaseClient, rows: PlumberRow[], serviceKey: s
       id: r.id, trading_name: r.trading_name, slug: r.slug, area: r.area,
       photo_url: ph?.profile ?? ph?.first ?? null,
       rating: rating ? Math.round(rating * 10) / 10 : null, review_count: total,
-      verified: r.verification_state === "credential_verified", emergency: Boolean(r.is_emergency),
+      verified, taking_work: takingWork,
+      hourly_rate: typeof r.hourly_rate === "number" && r.hourly_rate > 0 ? r.hourly_rate : null,
+      emergency: Boolean(r.is_emergency),
       services: (r.specialties || []).slice(0, 4),
       score: plumberScore(rankable, serviceKey, urgency),
     };

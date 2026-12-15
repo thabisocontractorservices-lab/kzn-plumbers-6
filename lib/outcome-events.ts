@@ -11,7 +11,16 @@ export type Outcome =
   | "call_click"
   | "whatsapp_click"
   | "quote_click"
+  | "estimate_interaction"
   | "estimate_started"
+  | "estimate_shown"
+  | "estimate_assessment"
+  | "estimate_unavailable"
+  | "matches_shown"
+  | "matches_empty"
+  | "matches_error"
+  | "quote_review"
+  | "quote_submit_error"
   | "estimate_completed"
   | "kzn_whatsapp_click";
 

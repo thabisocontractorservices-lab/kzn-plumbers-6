@@ -79,7 +79,7 @@ export default async function RegionPage({
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/") },
-        { "@type": "ListItem", position: 2, name: "KZN plumber regions", item: absoluteUrl("/#regions") },
+        { "@type": "ListItem", position: 2, name: "KZN plumber regions", item: absoluteUrl("/directory#regions") },
         { "@type": "ListItem", position: 3, name: region.name, item: absoluteUrl(canonical) },
       ],
     },
@@ -163,7 +163,7 @@ export default async function RegionPage({
             <div className="mt-7 rounded-2xl border border-slate-200 bg-white p-8 text-center">
               <h2 className="font-display text-xl font-bold text-slate-950">No matching records are published yet</h2>
               <p className="mt-2 text-sm text-slate-600">This is not evidence that no plumbers serve the area. The directory has no published records with this exact area label. Use the full KZN directory and confirm coverage directly.</p>
-              <Link href="/" className="btn-primary mt-5">Browse all KZN plumbers</Link>
+              <Link href="/directory" className="btn-primary mt-5">Browse all KZN plumbers</Link>
             </div>
           )}
 

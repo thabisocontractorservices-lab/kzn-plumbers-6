@@ -16,7 +16,8 @@ function rememberArea(area: string) {
   }
 }
 
-export function DirectorySearch({ initialResult, initialSearch, initialAreaSource, initialError = null }: {
+export function DirectorySearch({ directoryStats, initialResult, initialSearch, initialAreaSource, initialError = null }: {
+  directoryStats?: { records: number; claimed: number } | null;
   initialResult: PublicDirectoryResult | null;
   initialSearch: DirectorySearchState;
   initialAreaSource: DirectoryAreaSource;
@@ -137,7 +138,7 @@ export function DirectorySearch({ initialResult, initialSearch, initialAreaSourc
   }
 
   return (
-    <section className="relative z-10 -mt-8 px-4 sm:px-6 pb-14" aria-labelledby="directory-heading">
+    <section id="directory" className="scroll-mt-16 px-4 py-10 sm:px-6" aria-labelledby="directory-heading">
       <div className="mx-auto max-w-7xl">
         <form
           onSubmit={submitSearch}
@@ -145,13 +146,16 @@ export function DirectorySearch({ initialResult, initialSearch, initialAreaSourc
         >
           <div className="flex flex-col gap-1 border-b border-slate-100 pb-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">Fast local match</p>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">Plumber directory</p>
               <h2 id="directory-heading" className="font-display text-2xl font-bold text-slate-950 sm:text-3xl">
-                What needs fixing, and where?
+                Compare plumbers by area
               </h2>
             </div>
             <p className="max-w-md text-sm text-slate-600">
-              Compare providers yourself. KZN Plumbers does not send your details to a list of contractors.
+              {directoryStats && <span className="block font-semibold text-slate-800">
+                {directoryStats.records.toLocaleString("en-ZA")} listings · {directoryStats.claimed.toLocaleString("en-ZA")} claimed profiles
+              </span>}
+              Browse without sending a quote request.
             </p>
           </div>
 

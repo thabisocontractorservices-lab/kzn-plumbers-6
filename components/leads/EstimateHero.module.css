@@ -1,0 +1,63 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  scroll-margin-top: 5rem;
+  background: radial-gradient(ellipse at 18% 106%, #7ad0fa 1%, transparent 54%),
+    linear-gradient(117deg, #f5faff, #e8f0fb 54%, #dcecff);
+}
+.layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 49.5%;
+  gap: 4%;
+  align-items: start;
+  max-width: 1256px;
+  margin: auto;
+  padding: 34px 42px;
+}
+.intro { position: relative; z-index: 1; padding-top: 31px; color: #08294d; }
+.title {
+  font-size: clamp(2.25rem, 4.35vw, 3.56rem);
+  font-weight: 700;
+  line-height: 1.075;
+  letter-spacing: -.055em;
+  margin-block: 18px;
+}
+.lede { font-size: 1.18rem; max-width: 430px; color: #375473; line-height: 1.53; }
+.coast {
+  position: absolute;
+  pointer-events: none;
+  left: clamp(-150px, 613px - 50vw, -12px);
+  width: min(930px, 62% + max(0px, 50vw - 628px));
+  aspect-ratio: 900 / 350;
+  bottom: -1px;
+  background: url("/kzn-coast.svg") center bottom / contain no-repeat;
+  mask-image: linear-gradient(to right, black 81%, transparent);
+}
+.layout:has([data-quote-step="2"],[data-quote-step="3"]) .coast {
+  top: 410px;
+  bottom: auto;
+  mask-image: linear-gradient(black 82%, transparent), linear-gradient(90deg, black 81%, transparent);
+  mask-composite: intersect;
+}
+@media (min-width: 1540px) {
+  .coast { mask-image: linear-gradient(90deg, transparent, black 13% 81%, transparent); }
+}
+@media (max-width: 1090px) {
+  .layout { padding-inline: 28px; grid-template-columns: minmax(0,1fr) 51%; gap: 3%; }
+  .title { font-size: 4.15vw; }
+}
+@media (max-width: 890px) {
+  .hero { background: linear-gradient(150deg,#f8fafc,#dfeffe 48%,#e8f0fb); }
+  .layout { grid-template-columns: minmax(0,1fr); max-width: 690px; padding: 24px 16px 30px; gap: 18px; }
+  .intro { padding-top: 0; }
+  .title { font-size: clamp(1.7rem, 7.9vw, 2.9rem); margin-block: 10px; }
+  .lede { font-size: 1rem; max-width: 73%; line-height: 1.4; }
+  .coast { width: 395px; left: auto; right: -209px; top: 120px; opacity: .72; mask-image: linear-gradient(90deg,transparent 11%,black 54%); }
+  .layout:has([data-quote-step="2"],[data-quote-step="3"]) :is(.intro, .coast) { display: none; }
+}
+@media (max-width: 374px) {
+  .layout { padding-inline: 11px; }
+  .coast { top: 150px; right: -245px; }
+}
