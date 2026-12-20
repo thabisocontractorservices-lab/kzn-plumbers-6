@@ -118,9 +118,9 @@ export default function AboutPage() {
             {[
               "Clear separation between checked credentials, claimed businesses, and unclaimed records",
               "Real Google reviews — not fabricated testimonials",
-              "Direct WhatsApp contact — no middlemen",
+              "WhatsApp follow-up for plumbing requests",
               "Filter by area, specialty, and emergency availability",
-              "Completely free to use — no charges, no commissions",
+              "Free homeowner requests. Participating plumbers may pay a referral commission.",
             ].map((item) => (
               <li key={item} className="flex gap-2">
                 <span className="text-brand shrink-0">✓</span>

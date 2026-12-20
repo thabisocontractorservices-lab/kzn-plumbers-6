@@ -12,7 +12,7 @@ export default function TermsPage() {
       <section className="bg-gradient-to-br from-brand to-brand-dark text-white py-10 sm:py-14 px-4 sm:px-6">
         <div className="max-w-3xl mx-auto text-center">
           <h1 className="font-display text-2xl sm:text-4xl font-extrabold mb-2">Terms of Service</h1>
-          <p className="text-sm opacity-80">Last updated: 16 August 2026</p>
+          <p className="text-sm opacity-80">Last updated: 21 December 2026</p>
         </div>
       </section>
 
@@ -26,10 +26,14 @@ export default function TermsPage() {
         <h2>2. Description of Service</h2>
         <p>
           KZN Plumbers Directory is an online platform that connects homeowners in KwaZulu-Natal with plumbing
-          professionals. We provide a directory listing service — we are not a plumbing company, and we do not employ
+          professionals. We provide listings, estimate tools and managed referrals. We do not employ
           or subcontract any of the plumbers listed on our platform.
         </p>
 
+        <h3>Managed referrals</h3>
+        <p>Homeowners may request estimates and introductions free of charge. Confirm any plumber call-out fee, quote, materials, taxes and deposit directly with the plumber before authorising work. The plumber is responsible for the plumbing service. The estimate is indicative. KZN Plumbers does not hold your job payments under this referral programme.</p>
+        <p>Participating plumbers may pay KZN Plumbers a referral commission. Business listing alone creates no fee. Before a covered referral is accepted we display the business, rate, payment basis, deadline and <a href="/partnership">partnership terms</a>. The accepted offer governs that referral, including any negotiated rate. General site updates cannot change a previously accepted fee. Past requests stay subject to their own arrangements.</p>
+        <p>Only a representative authorised to bind the business may accept. Use customer information only for that job. You can decline a new request without a fee. Report billing issues through our contact address below.</p>
         <h2>3. User Accounts</h2>
         <h3>Registration</h3>
         <p>
@@ -43,7 +47,7 @@ export default function TermsPage() {
         </p>
         <h3>Account types</h3>
         <ul>
-          <li><strong>Plumber accounts:</strong> For registered plumbing businesses to manage their directory listings.</li>
+          <li><strong>Plumber accounts:</strong> For plumbing businesses to manage their listings, referrals and agreements.</li>
           <li><strong>Homeowner accounts:</strong> For homeowners to leave reviews and submit booking requests.</li>
           <li><strong>Admin accounts:</strong> For platform administrators to manage listings and users.</li>
         </ul>
@@ -102,7 +106,7 @@ export default function TermsPage() {
 
         <h2>8. Limitation of Liability</h2>
         <p>
-          KZN Plumbers Directory is a directory and listing platform. We are not a party to any agreement between
+          KZN Plumbers Directory provides introductions and directory listings. We are not a party to any agreement between
           homeowners and plumbers. We are not liable for:
         </p>
         <ul>

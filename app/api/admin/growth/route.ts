@@ -3,9 +3,9 @@ import {snapshot,brief} from "@/lib/growth";
 export async function POST(request:Request){
   try{
     requireSameOrigin(request);
-    const {admin}=await requireAdmin(request);
+    const {admin,user}=await requireAdmin(request);
     const body=await request.json();
-    const fail=()=>privateJson({error:"Tracking unavailable. Check migration 013 and reload."},503);
+    const fail=()=>privateJson({error:"Tracking unavailable. Check migrations 013 and 014 and reload."},503);
     const bad=()=>privateJson({error:"Check the values and reload the current status."},400);
     if(body.action==="history"){
       const {data,error}=await admin.from("growth_weekly").select("payload").order("week",{ascending:false}).limit(8);
@@ -13,10 +13,14 @@ export async function POST(request:Request){
     }
     if(body.action==="board"){
       const [jobs,tests]=await Promise.all([
-        admin.from("leads").select("id,ref,status,service_label,area_label,created_at,growth_fees(value,rate,collected)").not("status","in","(invalid,duplicate)").order("created_at",{ascending:false}).limit(200),
+        admin.from("leads").select("id,ref,status,service_label,area_label,created_at,referral_policy,growth_fees(value,rate,collected,agreement_id,invoice_ref,bank_ref)").not("status","in","(invalid,duplicate)").order("created_at",{ascending:false}).limit(200),
         admin.from("growth_tests").select("*").order("created_at",{ascending:false}).limit(50)
       ]);
-      return jobs.error||tests.error?fail():privateJson({jobs:jobs.data,tests:tests.data});
+      if(jobs.error||!jobs.data||tests.error)return fail();
+      const ids=jobs.data.filter(j=>j.referral_policy && j.status==="completed").map(j=>j.id);
+      const signed=ids.length ? await admin.from("referral_acceptances").select("lead_id,assignment_id,business,offer").in("lead_id",ids) : {data:[],error:null};
+      if(signed.error)return fail();
+      return privateJson({jobs:jobs.data.map(j=>({...j,agreements:(signed.data??[]).filter(a=>a.lead_id===j.id)})),tests:tests.data});
     }
     if(body.action==="propose"){
       if(typeof body.plan!=="string"||!body.plan.trim()||body.plan.length>6000||typeof body.baseline!=="string"||body.baseline.length>4000)return bad();
@@ -30,9 +34,17 @@ export async function POST(request:Request){
         const {value,rate,collected}=body;
         if(![value,rate,collected].every(n=>Number.isFinite(n)&&n>=0&&n<=99999999&&Number(n.toFixed(2))===n)||!value||rate>100||
           Math.round(collected*100)>Math.round(Math.round(value*100)*Math.round(rate*100)/10000))return bad();
-        const {data}=await admin.from("leads").select("id").eq("id",body.id).eq("status","completed").maybeSingle();
+        const {data}=await admin.from("leads").select("id,referral_policy").eq("id",body.id).eq("status","completed").maybeSingle();
         if(!data)return bad();
-        const {error}=await admin.from("growth_fees").upsert({lead_id:body.id,value,rate,collected,updated_at:now});
+        const {invoice_ref,bank_ref}=body;
+        if(typeof invoice_ref!=="string" || typeof bank_ref!=="string" || invoice_ref.length>100 || bank_ref.length>100 || (collected>0&&!bank_ref.trim()))return bad();
+        const agreement_id=data.referral_policy?body.agreement_id:null;
+        if(data.referral_policy){
+          if(typeof agreement_id!=="string" || !invoice_ref.trim())return bad();
+          const record=await admin.from("referral_acceptances").select("offer").eq("assignment_id",agreement_id).eq("lead_id",body.id).maybeSingle();
+          if(!record.data || record.data.offer.bps!==Math.round(rate*100))return bad();
+        }
+        const {error}=await admin.from("growth_fees").upsert({lead_id:body.id,value,rate,collected,agreement_id,invoice_ref:invoice_ref.trim(),bank_ref:bank_ref.trim(),verified_by:collected>0?user.id:null,updated_at:now});
         return error?fail():privateJson({ok:true});
       }
       const t=admin.from("growth_tests");

@@ -7,10 +7,10 @@ export async function GET(request:Request){
 const documentHtml=String.raw`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KZN Plumbers · Growth Centre</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f1f7fc;color:#123351;font:15px/1.5 system-ui}main{max-width:1080px;margin:auto;padding:4vw 20px}header{background:#094a80;color:white;padding:16px 5%;font-weight:750}h1{font-size:clamp(28px,4vw,40px);letter-spacing:-1.5px;margin:6px 0}h2{font-size:19px;margin:4px 0 12px}button,label,select{display:inline-block;font:inherit;font-weight:600;padding:10px 14px;border:1px solid #cbdbe8;border-radius:10px;color:#094a80;background:white;margin:3px;cursor:pointer}button:hover,label:hover{box-shadow:0 2px 8px #14437324}.green{background:#087849;color:white;border-color:transparent}section,article{background:white;border:1px solid #dae7f2;border-radius:16px;padding:19px;margin:15px 0}#metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}article{margin:0}b{display:block;font-size:25px}small,#source{color:#49657f}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:12px 7px;text-align:left;border-bottom:1px solid #e6eef6}td:first-child{min-width:180px;max-width:320px;overflow-wrap:anywhere;font-weight:650}td:last-child{min-width:175px;color:#08734b}th{color:#607488}#report{white-space:pre-wrap}#msg{color:#9c4206}#files{width:1px;opacity:0}label:focus-within{outline:2px solid blue}#chart svg{width:100%;height:100px}a{color:inherit} @media(max-width:650px){#metrics{grid-template-columns:1fr 1fr}section,article{padding:12px}main{padding:14px}button,label,select{font-size:14px}}
-details{padding:12px 0;border-bottom:1px solid #dae7ef;overflow-wrap:anywhere}summary{cursor:pointer;color:#085288}#jobs{max-height:420px;overflow:auto}#jobs input{display:inline-block;width:110px;padding:8px;margin:6px}textarea{width:100%;padding:12px}#changes{overflow-wrap:anywhere}</style><header>KZN PLUMBERS　 /　 ADMIN <a id="back" href="/admin" style="float:right">Workspace</a></header>
+details{padding:12px 0;border-bottom:1px solid #dae7ef;overflow-wrap:anywhere}summary{cursor:pointer;color:#085288}#jobs{max-height:420px;overflow:auto}#jobs input{display:inline-block;width:125px;padding:8px;margin:6px;border:1px solid #a6bfd3;border-radius:6px}#jobs input[readonly]{background:#ebf2f7}#jobs label{max-width:100%;margin:3px 0;padding:6px}#jobs select{max-width:100%}#jobs form{background:#f1f7fc;padding:10px;display:flex;flex-wrap:wrap;gap:5px}textarea{width:100%;padding:12px}#changes{overflow-wrap:anywhere}</style><header>KZN PLUMBERS　 /　 ADMIN <a id="back" href="/admin" style="float:right">Workspace</a></header>
 <main><h1>Growth Centre</h1><div id="source"></div>
 <section><label class="green">Import CSV files<input id="files" type="file" multiple accept=".csv"></label><form style="display:inline" method="post" action="/api/admin/growth/google/start"><button type="submit">Connect Google</button></form><span id="online"><button id="sync">Refresh Google</button><button id="saved">Latest weekly snapshot</button></span><button id="download">Save action plan</button><br><small>Choose Chart.csv, Queries.csv and Pages.csv from one extracted Search Console export together. Each import replaces the view.</small><div id="msg" role="status"></div></section>
-<div id="metrics"></div><section id="leads" hidden><h2>Current lead activity · all channels</h2><div id="counts"></div><small>Requests created in the last 28 days, excluding invalid and duplicate records. Independent of imported search dates.</small></section><section hidden id="tracking"><h2>Job follow-up & commission</h2><small>Latest 200 valid requests across all dates and channels. Update statuses by reference in <a href="/admin/leads">Leads</a>. Amounts are cumulative manual records for completed jobs. No payments are taken.</small><p id="revenue" role="status">Loading…</p><p id="pipeline"></p><details><summary>Most requested services by area</summary><p id="areas"></p></details><div id="jobs"></div></section><section id="trend"><h2>Daily search clicks</h2><div id="chart"></div><div id="changes"></div><div id="compare"></div></section>
+<div id="metrics"></div><section id="leads" hidden><h2>Current lead activity · all channels</h2><div id="counts"></div><small>Requests created in the last 28 days, excluding invalid and duplicate records. Independent of imported search dates.</small></section><section hidden id="tracking"><h2>Job follow-up & commission</h2><small>Latest 200 valid requests across all dates and channels. Update statuses by reference in <a href="/admin/leads">Leads</a>. Record eligible receipts for completed jobs and the cumulative commission verified on your bank statement. No payments are taken. <a href="/admin/agreements">Referral agreements</a></small><p id="revenue" role="status">Loading…</p><p id="pipeline"></p><details><summary>Most requested services by area</summary><p id="areas"></p></details><div id="jobs"></div></section><section id="trend"><h2>Daily search clicks</h2><div id="chart"></div><div id="changes"></div><div id="compare"></div></section>
 <section><h2>Where to focus this week</h2><select id="mode" aria-label="Search breakdown"><option>Queries</option><option>Pages</option></select><select id="filter" aria-label="Filter opportunities"><option>All opportunities</option><option>Local service intent</option><option>Positions 4–15</option><option>Low CTR in top 10</option></select>
 <p id="summary"></p><div style="overflow:auto"><table><thead><tr><th>Search opportunity</th><th>Clicks</th><th>Impressions</th><th>CTR</th><th>Position</th><th>Suggested test</th></tr></thead><tbody id="rows"></tbody></table></div>
 <small>Minimum 30 impressions. Ranked by exposure, position and likely service intent. CTR below 2% is a review flag. Results are hypotheses, not forecasts. Pages and queries are separate totals.</small></section>
@@ -137,15 +137,46 @@ async function board(){
    due+=fee;paid+=received;
    summary.textContent=j.ref+' · '+key+' · completed · '+money(fee-received)+' outstanding';
   }else missing++;
+  if(j.referral_policy && !j.agreements.length){
+   add(item,'p','No signed referral found. Review with the plumber before recording fees.');continue;
+  }
   const form=add(item,'form','');
-  for(const [name,label,val] of [['value','Final job R',f?.value??''],['rate','Agreed %',f?.rate??10],['collected','Total received R',f?.collected??0]]){
+  let select;
+  if(j.referral_policy){
+   select=add(add(form,'label','Paid plumber '),'select','');
+   select.required=true;
+   add(select,'option','Choose the business').value='';
+   for(const a of j.agreements){
+    const opt=add(select,'option',a.business+' · '+(a.offer.bps/100)+'% · '+a.offer.basis);
+    opt.value=a.assignment_id;
+    if(f?.agreement_id===opt.value)opt.selected=true;
+   }
+   if(f?.agreement_id)select.disabled=true;
+   add(form,'p','Exclude VAT and refunded amounts. For labour agreements exclude materials too. Record the full eligible amount paid by the customer to date.');
+  }else add(form,'p','Outside programme. Enter only a separately agreed rate. Leave unsaved if the fee is unknown.');
+  for(const [name,label,val] of [['value','Eligible receipts R',f?.value??''],['rate','Agreed %',f?.rate??''],['collected','Commission received R',f?.collected??0]]){
    const field=add(add(form,'label',label+' '),'input','');
    Object.assign(field,{name,type:'number',min:name==='value'?'0.01':'0',max:name==='rate'?'100':'99999999',step:'0.01',required:true,value:val});
   }
+  if(select){
+   form.elements.rate.readOnly=true;
+   select.onchange=()=>{const a=j.agreements.find(a=>a.assignment_id===select.value);form.elements.rate.value=a?a.offer.bps/100:''};
+  }
+  for(const [name,label] of [['invoice_ref','Invoice reference'],['bank_ref','Verified EFT reference']]){
+   const el=add(add(form,'label',label+' '),'input','');
+   Object.assign(el,{name,maxLength:100,value:f?.[name]||'',required:name==='invoice_ref'&&!!select});
+  }
   const b=add(form,'button','Save amounts');
-  form.onsubmit=e=>{e.preventDefault();saveRecord(b,'fee',{id:j.id,...Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,Number(v)]))})};
+  form.onsubmit=e=>{
+   e.preventDefault();
+   const v=new FormData(form);
+   if(Number(v.get('collected'))>0 && (!String(v.get('bank_ref')).trim() || !confirm('Have you verified this cumulative commission against the bank statement?'))){
+    alert('Only record verified funds and include a bank reference.');return;
+   }
+   saveRecord(b,'fee',{id:j.id,agreement_id:select?.value,value:Number(v.get('value')),rate:Number(v.get('rate')),collected:Number(v.get('collected')),invoice_ref:v.get('invoice_ref'),bank_ref:v.get('bank_ref')});
+  };
  }
- $('revenue').textContent='Commission due '+money(due)+' · Received '+money(paid)+' · Outstanding '+money(due-paid)+' · '+missing+' completed without amounts';
+ $('revenue').textContent='Commission on recorded receipts '+money(due)+' · Received '+money(paid)+' · Outstanding '+money(due-paid)+' · '+missing+' completed without amounts';
  $('pipeline').textContent=Object.entries(stages).map(([s,n])=>s+' '+n).join(' · ')||'No records';
  $('areas').textContent=[...areas].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([s,n])=>s+' ('+n+')').join(' | ');
 }

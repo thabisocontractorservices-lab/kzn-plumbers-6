@@ -8,6 +8,7 @@ import { DashboardLoading } from "@/components/DashboardLoading";
 import { DashboardNav } from "@/components/DashboardNav";
 import { JOB_STATUS, formatEstimate, getLeadUrgency } from "@/lib/leads";
 import { formatInvoiceDate } from "@/lib/invoice";
+import { baseLabel, feeExample, rateLabel, type Disclosure } from "@/lib/referral";
 import { formatWhatsApp } from "@/lib/utils";
 
 type Job = {
@@ -26,11 +27,15 @@ export default function PlumberLeadPage({ params }: { params: Promise<{ id: stri
   const [busy, setBusy] = useState<string | null>(null);
   const [jobValue, setJobValue] = useState("");
   const [declineOpen, setDeclineOpen] = useState(false);
+  const [offer, setOffer] = useState<Disclosure | null>(null);
+  const [representative, setRepresentative] = useState("");
+  const [authority, setAuthority] = useState(false);
+  const [commission, setCommission] = useState(false);
   const [reason, setReason] = useState("");
 
   const load = useCallback(() => {
     fetch(`/api/dashboard/leads/${id}`, { cache: "no-store" })
-      .then(async (r) => { const b = await r.json(); if (!r.ok) throw new Error(b.error || "Could not load this job."); setJob(b.job); setAssignment(b.assignment); })
+      .then(async (r) => { const b = await r.json(); if (!r.ok) throw new Error(b.error || "Could not load this job."); setOffer(b.disclosure); setJob(b.job); setAssignment(b.assignment); setAuthority(false); setCommission(false); })
       .catch((e) => setError(e.message));
   }, [id]);
 
@@ -50,6 +55,7 @@ export default function PlumberLeadPage({ params }: { params: Promise<{ id: stri
 
   if (authChecking || (user && !job && !error)) return <DashboardLoading />;
   if (!user) return null;
+  if (assignment && assignment.id!==id) return error ? <p role="alert">{error}</p> : <DashboardLoading />;
 
   const status = assignment?.status ?? "";
   const isOpen = ["offered", "notified", "viewed"].includes(status);
@@ -76,11 +82,11 @@ export default function PlumberLeadPage({ params }: { params: Promise<{ id: stri
               <p className="mt-1 text-sm text-gray-600">{job.ref} · received {formatInvoiceDate(job.created_at)}{job.lead_type === "requested_plumber" ? " · the homeowner asked for you specifically" : ""}</p>
 
               <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
-                <Item k="Location" v={`${job.suburb}, ${job.area_label}${job.postcode ? ` ${job.postcode}` : ""}`} />
+                <Item k="Location" v={job.suburb ? `${job.suburb}, ${job.area_label}${job.postcode ? ` ${job.postcode}` : ""}` : job.area_label} />
                 <Item k="Required" v={getLeadUrgency(job.urgency)?.label ?? job.urgency} />
-                <Item k="Customer" v={accepted ? [job.first_name, job.last_name].filter(Boolean).join(" ") : job.first_name} />
+                <Item k="Customer" v={job.phone ? [job.first_name, job.last_name].filter(Boolean).join(" ") : "Private"} />
                 <Item k="Estimate shown to customer" v={estimate ?? "None — quote required"} />
-                <Item k="Photos" v={job.photos.length ? `${job.photos.length}` : "None"} />
+                <Item k="Photos" v={job.phone ? String(job.photos.length) : "Private"} />
               </dl>
               {job.description && <p className="mt-4 whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-sm text-gray-800">{job.description}</p>}
               {job.photos.length > 0 && (
@@ -100,13 +106,33 @@ export default function PlumberLeadPage({ params }: { params: Promise<{ id: stri
                 <div className="flex items-start gap-3">
                   <Lock className="mt-0.5 h-5 w-5 shrink-0 text-green-700" />
                   <div className="flex-1">
-                    <p className="font-semibold text-gray-900">Accept to see the customer&apos;s phone number</p>
-                    <p className="text-sm text-gray-600">Only accept if you can contact {job.first_name} soon. Leads are free while KZNPlumbers is in its launch phase.</p>
+                    <p className="font-semibold text-gray-900">Review before unlocking customer details</p>
+                    <p className="text-sm text-gray-600">Only accept if you can help. Customer contact details, notes and photos stay private until acceptance.</p>
                   </div>
                 </div>
+                {offer ? (
+                  <div className="mt-4 space-y-4 text-sm text-slate-800">
+                    <div className="rounded-xl bg-white p-4">
+                      <p className="font-bold text-brand">{offer.business} · {job.ref}</p>
+                      <p className="mt-1 text-xl font-bold">{rateLabel(offer.offer.bps)} referral commission</p>
+                      <p>Calculated on cleared payments for {baseLabel(offer.offer.basis)}. Due within seven calendar days of each receipt, including deposits.</p>
+                      <p className="mt-2">For R1,000 of eligible receipts the fee is <strong>{feeExample(offer.offer.bps,1000)}</strong>. No fee for an unpaid quote.</p>
+                      {offer.offer.basis==="invoice" && job.estimate_low!=null && job.estimate_high!=null && <p className="mt-2">If the whole estimate qualifies and is paid, the estimated fee is {feeExample(offer.offer.bps,job.estimate_low)} to {feeExample(offer.offer.bps,job.estimate_high)}.</p>}
+                    </div>
+                    <details className="rounded-xl border bg-white p-4">
+                      <summary className="cursor-pointer font-bold text-brand">Read the full agreement · {offer.offer.version}</summary>
+                      <p className="mt-3 whitespace-pre-line leading-relaxed">{offer.text}</p>
+                    </details>
+                    <label className="block font-semibold">Your full name
+                      <input autoComplete="name" className="input mt-1 w-full" value={representative} maxLength={100} onChange={e=>setRepresentative(e.target.value)} />
+                    </label>
+                    <label className="flex items-start gap-3"><input className="mt-1 h-4 w-4 shrink-0 accent-green-700" type="checkbox" checked={authority} onChange={e=>setAuthority(e.target.checked)} />I am authorised to represent {offer.business} and agree to the partnership terms above.</label>
+                    <label className="flex items-start gap-3"><input className="mt-1 h-4 w-4 shrink-0 accent-green-700" type="checkbox" checked={commission} onChange={e=>setCommission(e.target.checked)} />I agree to the {rateLabel(offer.offer.bps)} fee on eligible receipts for {job.ref} and the payment deadline above.</label>
+                  </div>
+                ) : <p className="mt-3 text-sm">This request is outside the new referral programme. Accepting here creates no new fee. Existing separate arrangements are unchanged.</p>}
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <button onClick={() => act("accept")} disabled={!!busy} className="btn flex-1 bg-green-600 px-6 py-3 text-base text-white hover:bg-green-700 sm:flex-none">
-                    {busy === "accept" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-5 w-5" />} Accept job
+                  <button onClick={() => act("accept",offer ? {signature:{representative,authority,commission,revision:offer.revision}} : {})} disabled={!!busy || !!offer && (!authority || !commission || representative.trim().length<2)} className="btn flex-1 bg-green-600 px-6 py-3 text-base text-white hover:bg-green-700 disabled:opacity-50 sm:flex-none">
+                    {busy === "accept" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-5 w-5" />} Accept &amp; view customer
                   </button>
                   <button onClick={() => setDeclineOpen((v) => !v)} disabled={!!busy} className="btn-secondary py-3"><X className="h-4 w-4" /> Can&apos;t take it</button>
                 </div>
@@ -122,6 +148,7 @@ export default function PlumberLeadPage({ params }: { params: Promise<{ id: stri
               </div>
             )}
 
+            {accepted && offer && <p className="panel mb-4 text-sm">Agreed rate <strong>{rateLabel(offer.offer.bps)}</strong> on {baseLabel(offer.offer.basis)}. <Link className="text-brand underline" href="/dashboard/agreements">Download acceptance record</Link></p>}
             {accepted && job.phone && (
               <div className="panel mb-4">
                 <h2 className="font-semibold text-gray-900">Contact {job.first_name}</h2>

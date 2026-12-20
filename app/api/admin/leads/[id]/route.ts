@@ -30,7 +30,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
     const lead = await loadLead(admin, id);
     const [assignments, activity, photos, preferred] = await Promise.all([
-      admin.from("lead_assignments").select("id, plumber_id, chosen_by, status, notified_at, viewed_at, accepted_at, declined_at, contacted_at, quoted_at, closed_at, job_value, decline_reason, created_at, plumbers!lead_assignments_plumber_id_fkey(trading_name, slug, whatsapp_number)").eq("lead_id", id).order("created_at"),
+      admin.from("lead_assignments").select("id, plumber_id, chosen_by, referral_offer, status, notified_at, viewed_at, accepted_at, declined_at, contacted_at, quoted_at, closed_at, job_value, decline_reason, created_at, plumbers!lead_assignments_plumber_id_fkey(trading_name, slug, whatsapp_number)").eq("lead_id", id).order("created_at"),
       admin.from("lead_activity").select("id, actor, event, detail, created_at, plumber_id").eq("lead_id", id).order("created_at", { ascending: false }).limit(200),
       signedPhotoUrls(lead.photo_paths),
       lead.preferred_plumber_id ? admin.from("plumbers").select("trading_name").eq("id", lead.preferred_plumber_id as string).maybeSingle() : Promise.resolve({ data: null }),
@@ -122,7 +122,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       case "set_assignment_status": {
         const patch: Record<string, unknown> = { status: input.status };
         if (input.job_value != null) patch.job_value = input.job_value;
-        await admin.from("lead_assignments").update(patch).eq("id", input.assignment_id).eq("lead_id", id);
+        const updated = await admin.from("lead_assignments").update(patch).eq("id", input.assignment_id).eq("lead_id", id).select("id").maybeSingle();
+        if(updated.error || !updated.data) throw new AccessError("Cannot change this status. For a managed offer the plumber must accept the agreement first.",409);
         await log("assignment_status_changed", { to: input.status, job_value: input.job_value }, { assignment_id: input.assignment_id });
         after(async () => {
           const a = await admin.from("lead_assignments").select("plumber_id").eq("id", input.assignment_id).maybeSingle();

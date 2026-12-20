@@ -232,4 +232,4 @@ export function leadWhatsAppUrl(message: string, number = KZN_WHATSAPP_NUMBER): 
 }
 
 export const CONSENT_TEXT =
-  "I agree that KZNPlumbers may store my request, share my details with the plumbers I chose (or that KZNPlumbers selects for me) so they can contact me about this job, and send me updates and follow-up messages about this job by WhatsApp, SMS or email. See the Privacy Policy.";
+  "I agree that KZNPlumbers may store my request, show a job summary to selected plumbers and share my contact details, description and photos with those who accept my request, and send me updates and follow-up messages about this job by WhatsApp, SMS or email. Plumbers may pay a referral fee. See the Privacy Policy.";

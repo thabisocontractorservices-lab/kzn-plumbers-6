@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Camera, ChevronRight, Siren } from "lucide-react";
+import { ChevronRight, Siren } from "lucide-react";
 import { useAuthGate } from "@/lib/useAuthGate";
 import { DashboardLoading } from "@/components/DashboardLoading";
 import { DashboardNav } from "@/components/DashboardNav";
@@ -10,8 +10,8 @@ import { JOB_STATUS, formatEstimate, getLeadUrgency } from "@/lib/leads";
 import { formatInvoiceDate } from "@/lib/invoice";
 
 type Job = {
-  id: string; status: string; created_at: string; ref: string; service_label: string; suburb: string; area_label: string;
-  urgency: string; first_name: string; estimate_low: number | null; estimate_high: number | null; photos: number; lead_type: string; job_value: number | null;
+  id: string; status: string; created_at: string; ref: string; service_label: string; area_label: string;
+  urgency: string; estimate_low: number | null; estimate_high: number | null; lead_type: string; job_value: number | null;
 };
 
 
@@ -27,7 +27,7 @@ export default function PlumberLeadsPage() {
       .catch((e) => { setError(e.message); setJobs([]); });
   }, [user]);
 
-  if (authChecking || (user && jobs === null)) return <DashboardLoading />;
+  if (authChecking || (user && jobs === null && !error)) return <DashboardLoading />;
   if (!user) return null;
 
   const open = (jobs ?? []).filter((j) => ["offered", "notified", "viewed"].includes(j.status));
@@ -39,7 +39,7 @@ export default function PlumberLeadsPage() {
       <DashboardNav />
       <div className="min-w-0">
         <h1 className="font-display text-3xl">Job leads</h1>
-        <p className="text-sm text-gray-500 mb-6">Homeowners who chose you on KZNPlumbers. Accept quickly — the first plumber to call usually gets the job.</p>
+        <p className="text-sm text-gray-500 mb-6">Review the job and any referral fee before accepting. <Link href="/dashboard/agreements" className="text-brand underline">My agreements</Link></p>
         {error && <p className="panel mb-4 text-sm text-red-600">{error}</p>}
         {!error && jobs?.length === 0 && (
           <div className="panel py-12 text-center">
@@ -76,8 +76,8 @@ function Section({ title, jobs, highlight }: { title: string; jobs: Job[]; highl
                     {urgent && <span className="badge bg-emergency-light text-emergency"><Siren className="h-3 w-3" />{getLeadUrgency(j.urgency)?.label}</span>}
                     {j.lead_type === "requested_plumber" && <span className="badge bg-brand-light text-brand">Asked for you</span>}
                   </div>
-                  <p className="mt-0.5 text-sm text-gray-600">{j.suburb}, {j.area_label} · {j.ref} · {formatInvoiceDate(j.created_at)}</p>
-                  <p className="text-xs text-gray-400">{formatEstimate(j.estimate_low, j.estimate_high) ? `Estimate shown: ${formatEstimate(j.estimate_low, j.estimate_high)}` : "No estimate shown"}{j.photos ? <> · <Camera className="inline h-3 w-3" /> {j.photos}</> : null}</p>
+                  <p className="mt-0.5 text-sm text-gray-600">{j.area_label} · {j.ref} · {formatInvoiceDate(j.created_at)}</p>
+                  <p className="text-xs text-gray-400">{formatEstimate(j.estimate_low, j.estimate_high) ? `Estimate shown: ${formatEstimate(j.estimate_low, j.estimate_high)}` : "No estimate shown"}</p>
                 </div>
                 <ChevronRight className="h-5 w-5 shrink-0 text-gray-400" />
               </Link>

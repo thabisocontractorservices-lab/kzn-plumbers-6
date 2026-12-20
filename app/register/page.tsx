@@ -33,7 +33,7 @@ export default async function RegisterPage() {
           List your plumbing business
         </h1>
         <p className="text-center text-gray-500 mb-8 text-sm">
-          Add your business to {rounded.toLocaleString()}+ published KZN directory records. Listing is free.
+          Add your business to {rounded.toLocaleString()}+ published KZN directory records. Listing is free. A separate referral fee may apply to accepted job offers. See the <a className="underline" href="/partnership">partnership terms</a>.
         </p>
         <RegisterWizard />
       </div>

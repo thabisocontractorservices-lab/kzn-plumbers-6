@@ -250,13 +250,13 @@ export function plumberJobEmail(l: LeadSummary, assignmentId: string, plumberNam
   const link = `${SITE_URL}/dashboard/leads/${assignmentId}`;
   const requested = l.lead_type === "requested_plumber";
   return {
-    subject: `NEW KZNPLUMBERS JOB ${l.ref} — ${l.service_label} in ${l.suburb}`,
+    subject: `NEW KZNPLUMBERS JOB ${l.ref} — ${l.service_label} in ${l.area_label}`,
     html: shell("New KZNPlumbers job", `<p>Hi ${esc(plumberName)},</p>
       <p>${requested ? "A homeowner asked for <b>you specifically</b> on KZNPlumbers." : "A homeowner chose you for this job on KZNPlumbers."}</p>
-      ${jobTable(l)}
-      ${l.description ? `<p style="background:#f9fafb;padding:12px;border-radius:8px;font-size:14px">${esc(l.description).slice(0, 400)}</p>` : ""}
+      ${jobTable({...l,suburb:"Area"})}
+
       ${button(link, "View / Accept Job")}
-      <p style="font-size:12px;color:#6b7280">The customer's phone number appears once you accept. Please respond quickly — homeowners usually hire the first plumber who calls.</p>`),
+      <p style="font-size:12px;color:#6b7280">Review any referral terms in your dashboard before accepting. Customer details are private until acceptance.</p>`),
   };
 }
 

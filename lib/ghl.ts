@@ -126,7 +126,8 @@ export async function sendLeadToGhl(leadId: string, event: GhlEvent, opts: { plu
       const contact = await plumberContactEmail(a.plumber_id).catch(() => ({ email: null, name: "" }));
       return {
         id: a.plumber_id, status: a.status, name: p?.trading_name ?? contact.name ?? "",
-        phone: intlPhone(p?.whatsapp_number), email: contact.email ?? "",
+        phone: ["accepted","contacted","quoted","won"].includes(a.status) ? intlPhone(p?.whatsapp_number) : "",
+        email: ["accepted","contacted","quoted","won"].includes(a.status) ? contact.email ?? "" : "",
         profile_url: p?.slug ? `${SITE_URL}/plumber/${p.slug}` : "",
       };
     }));

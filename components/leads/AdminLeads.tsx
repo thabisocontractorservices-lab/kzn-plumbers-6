@@ -52,7 +52,7 @@ export function AdminLeads() {
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Link href="/admin" className="text-sm text-brand hover:underline">← Admin workspace</Link>
+          <Link href="/admin" className="text-sm text-brand hover:underline">← Admin workspace</Link> · <Link className="text-sm text-brand underline" href="/admin/agreements">Referral agreements</Link>
           <h1 className="font-display text-3xl">Leads</h1>
           <p className="text-sm text-gray-500">Every quote request from the website, who it went to and what happened.</p>
         </div>
@@ -181,7 +181,7 @@ type Detail = {
     preferred_plumber: string | null; plumber_choice: string; fallback_allowed: boolean; attribution: Record<string, string>; source: string | null; medium: string | null;
     campaign: string | null; quality_tags: string[]; admin_notes: string | null; consent_marketing: boolean; created_at: string;
   };
-  assignments: { id: string; plumber_id: string; chosen_by: string; status: string; job_value: number | null; decline_reason: string | null; created_at: string; accepted_at: string | null; plumbers: { trading_name: string; slug: string | null; whatsapp_number: string | null } | null }[];
+  assignments: { id: string; plumber_id: string; chosen_by: string; referral_offer?: {bps:number;basis:string}|null; status: string; job_value: number | null; decline_reason: string | null; created_at: string; accepted_at: string | null; plumbers: { trading_name: string; slug: string | null; whatsapp_number: string | null } | null }[];
   activity: { id: string; actor: string; event: string; detail: Record<string, unknown>; created_at: string }[];
 };
 
@@ -271,15 +271,16 @@ function LeadDrawer({ id, onClose, onChanged }: { id: string; onClose: () => voi
                       <span className="font-semibold">{a.plumbers?.trading_name}</span>
                       <span className={`badge ${JOB_STATUS[a.status]?.style ?? "bg-gray-100"}`}>{JOB_STATUS[a.status]?.label ?? a.status}</span>
                       <span className="text-xs text-gray-400">chosen by {a.chosen_by}</span>
+                      {a.referral_offer ? <Link className="text-xs font-semibold text-brand" href="/admin/agreements">{a.referral_offer.bps/100}% · {a.referral_offer.basis} · {a.accepted_at ? "Accepted" : "Awaiting agreement"}</Link> : <span className="text-xs text-slate-500">Outside programme</span>}
                       {a.job_value ? <span className="text-xs font-semibold text-green-700">R{a.job_value}</span> : null}
                     </div>
                     {a.decline_reason && <p className="text-xs text-gray-500">Declined: {a.decline_reason}</p>}
                     <div className="mt-2 flex flex-wrap gap-2 text-xs">
                       <button disabled={busy} onClick={() => act({ action: "resend", assignment_id: a.id })} className="btn-secondary px-2.5 py-1 text-xs">Resend email</button>
                       <button onClick={() => navigator.clipboard.writeText(jobLink(a.id))} className="btn-secondary px-2.5 py-1 text-xs"><Copy className="h-3 w-3" /> Copy job link</button>
-                      {a.plumbers?.whatsapp_number && <a target="_blank" rel="noopener noreferrer" href={`https://wa.me/${a.plumbers.whatsapp_number.replace(/\D/g, "").replace(/^0/, "27")}?text=${encodeURIComponent(`NEW KZNPLUMBERS JOB\nJob: ${l.ref}\nLocation: ${l.suburb}\nService: ${l.service_label}\nRequired: ${getLeadUrgency(l.urgency)?.label}\nPhotos: ${l.photos?.length ? "Available" : "None"}\n\nView / Claim Job: ${jobLink(a.id)}`)}`} className="btn-whatsapp px-2.5 py-1 text-xs"><MessageCircle className="h-3 w-3" /> WhatsApp alert</a>}
+                      {a.plumbers?.whatsapp_number && <a target="_blank" rel="noopener noreferrer" href={`https://wa.me/${a.plumbers.whatsapp_number.replace(/\D/g, "").replace(/^0/, "27")}?text=${encodeURIComponent(`NEW KZNPLUMBERS JOB\nJob: ${l.ref}\nLocation: ${l.area_label}\nService: ${l.service_label}\nRequired: ${getLeadUrgency(l.urgency)?.label}\nPhotos: ${l.photos?.length ? "Available" : "None"}\n\nView / Claim Job: ${jobLink(a.id)}`)}`} className="btn-whatsapp px-2.5 py-1 text-xs"><MessageCircle className="h-3 w-3" /> WhatsApp alert</a>}
                       <select className="rounded border px-1 py-1" value="" onChange={(e) => e.target.value && act({ action: "set_assignment_status", assignment_id: a.id, status: e.target.value })}>
-                        <option value="">Set status…</option>{Object.keys(JOB_STATUS).filter((k) => k !== "offered").map((k) => <option key={k} value={k}>{JOB_STATUS[k].label}</option>)}
+                        <option value="">Set status…</option>{Object.keys(JOB_STATUS).filter((k) => k !== "offered" && (!a.referral_offer || !!a.accepted_at || ["expired","declined"].includes(k))).map((k) => <option key={k} value={k}>{JOB_STATUS[k].label}</option>)}
                       </select>
                       <button disabled={busy} onClick={() => act({ action: "remove_assignment", assignment_id: a.id })} className="text-red-600 hover:underline">Remove</button>
                     </div>
