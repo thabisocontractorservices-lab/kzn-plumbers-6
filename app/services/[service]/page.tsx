@@ -36,8 +36,8 @@ export async function generateMetadata({
   const suffix = page > 1 ? ` — Page ${page}` : "";
   const canonical = page > 1 ? `/services/${slug}?page=${page}` : `/services/${slug}`;
   return {
-    title: `${guide.name} Plumbers in KZN${suffix} | KZN Plumbers`,
-    description: `${guide.intro} Compare transparent verification states, listed services and direct contact options.`,
+    title: page===1 && slug==="leak-detection" ? `Leak Detection in Durban & KZN | Request a Quote` : `${guide.name} Plumbers in KZN${suffix} | KZN Plumbers`,
+    description: page===1 && slug==="leak-detection" ? `Looking for leak detection in Durban? Describe the signs, add photos and ask a plumber about inspection fees, reports and repair costs.` : `${guide.intro} Compare transparent verification states, listed services and direct contact options.`,
     alternates: { canonical },
     openGraph: {
       title: `${guide.name} plumbers in KwaZulu-Natal${suffix}`,
@@ -125,6 +125,11 @@ export default async function ServicePage({
       </section>
 
       <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
+        {page===1 && slug==="leak-detection" && <aside className="mb-6 rounded-xl border bg-white p-5 text-slate-800">
+          <h2 className="text-xl font-bold">What to include in your request</h2>
+          <p className="my-3">For a Durban leak inspection, include your suburb, when the damp patch appeared and any unusual water usage. Ask whether the quote covers tracing, a written report and repairs separately. <Link className="underline" href="/plumbers/durban">Durban plumbing services</Link></p>
+          <Link className="inline-block rounded-lg bg-emerald-700 px-4 py-3 font-bold text-white" href="/get-estimate">Get a free estimate</Link>
+        </aside>}
         <section aria-labelledby="providers-heading">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>

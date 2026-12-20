@@ -9,9 +9,9 @@ import { absoluteUrl, SITE_NAME, SITE_URL } from "@/lib/site";
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "Get a free plumbing estimate | KZN Plumbers",
+  title: "Find a Plumber Near You in KZN | Free Plumbing Estimate",
   description:
-    "Get a free plumbing cost estimate, describe your job and let KZN Plumbers find a local plumber.",
+    "Need a local plumber in KwaZulu-Natal? Describe the problem, add photos and get a free cost estimate before requesting a plumber in your area.",
   alternates: { canonical: "/" },
   openGraph: {
     title: "Find Plumbers in KwaZulu-Natal",

@@ -37,8 +37,8 @@ export async function generateMetadata({
   const canonical = page > 1 ? `/plumbers/${slug}?page=${page}` : `/plumbers/${slug}`;
 
   return {
-    title: `Plumbers in ${region.shortName}${suffix} | KZN Plumbers`,
-    description: `${region.intro} Compare verification status, listed services, ratings and direct contact details.`,
+    title: page===1 && ["durban","pinetown-hillcrest"].includes(slug) ? `Plumbers in ${region.shortName} | Request a Quote` : `Plumbers in ${region.shortName}${suffix} | KZN Plumbers`,
+    description: page===1 && ["durban","pinetown-hillcrest"].includes(slug) ? `Need a plumber in ${region.shortName}? Describe a burst pipe, blocked drain or leaking tap, add photos and request a local quote.` : `${region.intro} Compare verification status, listed services, ratings and direct contact details.`,
     alternates: { canonical },
     openGraph: {
       title: `Plumbers in ${region.shortName}${suffix}`,
@@ -133,6 +133,11 @@ export default async function RegionPage({
       </section>
 
       <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
+        {page===1 && ["durban","pinetown-hillcrest"].includes(slug) && <aside className="mb-6 rounded-xl border bg-white p-5 text-slate-800">
+          <h2 className="text-xl font-bold">What to include in your request</h2>
+          <p className="my-3">{slug==="durban" ? <>Include your Durban suburb and where you noticed the problem. If you see damp patches but cannot find the source, read our <Link className="underline" href="/services/leak-detection">leak detection guide</Link>.</> : <>For Pinetown and Hillcrest jobs, include your suburb, complex access times and whether the blockage affects one drain or several. Ask about travel costs before booking.</>}</p>
+          <Link className="inline-block rounded-lg bg-emerald-700 px-4 py-3 font-bold text-white" href="/get-estimate">Get a free estimate</Link>
+        </aside>}
         <section aria-labelledby="providers-heading">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
