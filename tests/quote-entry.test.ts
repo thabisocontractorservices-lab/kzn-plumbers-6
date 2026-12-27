@@ -16,8 +16,17 @@ describe("KZN homeowner request", () => {
     expect(markup).not.toContain("<details");
     expect(markup).not.toContain('type="tel"');
     expect(markup).not.toContain("Browse plumbers");
+    expect(markup).toContain("Find a local plumber");
+    expect(markup).toContain("in 3 easy steps.");
+    expect(markup).toContain("No sign-in needed.");
+    expect(markup).toContain("What plumbing work do you need?");
+    expect(markup).toContain("Step One");
+    expect(markup.indexOf("Step Two")).toBeGreaterThan(markup.indexOf("Step One"));
+    expect(markup.indexOf("Step Three")).toBeGreaterThan(markup.indexOf("Step Two"));
+    expect(markup.match(/aria-current="step"/g)).toHaveLength(1);
+    expect(markup).toContain("Help your plumber quote more accurately.");
     expect(markup.indexOf("Photos &amp; description")).toBeGreaterThan(0);
-    expect(markup.indexOf("Photos &amp; description")).toBeLessThan(markup.indexOf("Get my free estimate"));
+    expect(markup.indexOf("Photos &amp; description")).toBeLessThan(markup.indexOf("See my free estimate"));
     expect(markup).not.toContain("wa.me/");
     expect(markup).not.toContain("Demo inbox");
   });

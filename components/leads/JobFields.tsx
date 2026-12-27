@@ -1,5 +1,6 @@
 import { Check, Droplets, Heater, Grid2X2, Toilet, Waves, Wrench } from "lucide-react";
 import { LEAD_AREAS, LEAD_SERVICES, LEAD_URGENCIES, type LeadServiceKey } from "@/lib/leads";
+import { requestSteps } from "./request-steps";
 
 const common = [
   { key: "blocked_drain", icon: Waves }, { key: "burst_pipe", icon: Wrench },
@@ -23,7 +24,7 @@ export function JobFields({ area, suburb, service, urgency, onArea, onSuburb, on
   return (
     <div className="space-y-4">
       <fieldset>
-        <legend className="text-xl font-bold tracking-tight sm:text-2xl">What needs fixing?</legend>
+        <legend className="text-xl font-bold tracking-tight sm:text-2xl">{requestSteps[0].heading}</legend>
         <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-2.5">
           {common.map(({ key, icon: Icon }) => (
             <button key={key} type="button" className={tile(service === key)} aria-pressed={service === key} onClick={() => onService(key)}>

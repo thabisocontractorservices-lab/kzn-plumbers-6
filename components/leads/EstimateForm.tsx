@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, Lock } from "lucide-react";
+import { ArrowRight, Check, Loader2, Lock } from "lucide-react";
 import { readAttribution } from "@/components/AttributionCapture";
 import { CONSENT_TEXT, getLeadArea, getLeadService, getLeadUrgency } from "@/lib/leads";
 import { initialJob, lookupMatches, previewPrice, toggleChoice, type Matches, type Preview } from "@/lib/estimate-flow";
@@ -12,9 +12,9 @@ import { trackOutcome, type Outcome } from "@/lib/outcome-events";
 import { JobDetails, MAX_PHOTOS } from "./JobDetails";
 import { JobFields } from "./JobFields";
 import { PlumberChoices, PriceGuide } from "./EstimateResults";
+import { requestSteps } from "./request-steps";
 
 export type EstimateEntry = { home?: boolean; initialArea?: string; initialService?: string; initialUrgency?: string; requestedId?: string };
-const STEPS = ["Your job", "Match", "Review"];
 
 /** Shrinks phone photos (often 4–8 MB) to ~300 KB so the request uploads fast on mobile data. */
 async function shrinkImage(file: File): Promise<File> {
@@ -315,20 +315,23 @@ export function EstimateForm({ home, initialArea, initialService, initialUrgency
   const waiting = submitting || processing || (step === 1 && (!canReview || price === null));
 
   return (
-    <form data-quote-step={step + 1} ref={topRef} tabIndex={-1} aria-label={"Free plumbing estimate. " + STEPS[step]}
+    <form data-quote-step={step + 1} ref={topRef} tabIndex={-1} aria-label={"Free plumbing estimate. " + requestSteps[step].label}
       onSubmit={(e) => { e.preventDefault(); advance(); }}
       onChange={() => { if (step === 0) mark("estimate_interaction"); setError(null); }}
       className="scroll-mt-20 rounded-[22px] border border-slate-200 bg-white p-4 shadow-[0_22px_60px_rgba(13,58,128,0.11)] sm:p-6 lg:px-7 [&_.input]:text-base">
-      <ol className="mb-5 flex items-center gap-1.5 text-xs font-bold sm:gap-2 sm:text-sm" aria-label="Request progress">
-        {STEPS.map((name, i) => (
-          <li key={name} aria-current={step === i ? "step" : undefined}
-            className={"flex items-center gap-1 sm:gap-2 " + (i ? "flex-1 " : "") +
+      <ol className="mb-5 flex items-center justify-between gap-1.5 text-xs font-bold sm:gap-2 sm:text-sm" aria-label="Request progress">
+        {requestSteps.map(({ label }, i) => (
+          <li key={label} aria-current={step === i ? "step" : undefined}
+            className={"flex items-center gap-1.5 sm:gap-2 " + (i ? "flex-1 " : "") +
               (i === step ? "text-brand" : i < step ? "text-green-800" : "text-slate-600")}>
             {i > 0 && <span aria-hidden className={"h-0.5 flex-1 " + (i <= step ? "bg-green-600" : "bg-slate-200")} />}
-            <span className={"grid h-5 w-5 shrink-0 place-items-center rounded-full sm:h-7 sm:w-7 " +
-              (i === step ? "bg-brand text-white" : i < step ? "bg-green-100" : "bg-slate-100")}>
-              {i < step ? <Check size={15} aria-hidden /> : i + 1}
-            </span>{name}
+            <span className="flex flex-col items-center gap-1 whitespace-nowrap min-[400px]:flex-row sm:gap-2">
+              <span aria-hidden className={"grid h-5 w-5 shrink-0 place-items-center rounded-full sm:h-7 sm:w-7 " +
+                (i === step ? "bg-brand text-white" : i < step ? "bg-green-100" : "bg-slate-100")}>
+                {i < step ? <Check size={15} /> : i + 1}
+              </span>
+              {label}
+            </span>
           </li>
         ))}
       </ol>
@@ -341,6 +344,12 @@ export function EstimateForm({ home, initialArea, initialService, initialUrgency
       {step === 0 && jobDetails}
       {step > 0 && (
         <div className="mb-5">
+          <h2 className="mb-2 text-xl font-bold tracking-tight sm:text-2xl">
+            {step === 1 && (price === "error" || (price && !price.range))
+              ? "Request a plumber’s quote"
+              : requestSteps[step].heading}
+          </h2>
+          {step === 2 && <p className="mb-3 text-sm text-slate-600">Check the job details and tell us how to reach you.</p>}
           <p className="mb-3 break-words text-sm font-semibold text-slate-700">{service?.label} · {suburb.trim()}, {area?.label} · {timing?.label}</p>
           <PriceGuide price={price} retry={() => void checkPrice()} />
         </div>
@@ -371,7 +380,7 @@ export function EstimateForm({ home, initialArea, initialService, initialUrgency
           </label>
           <div>
             <h2 className="text-xl font-bold">How can we reach you?</h2>
-            <p className="mt-1 text-sm text-slate-600">Plumbers can see your number once they accept the request.</p>
+            <p className="mt-1 text-sm text-slate-600">Only plumbers who accept your request can see your number.</p>
           </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
@@ -423,7 +432,7 @@ export function EstimateForm({ home, initialArea, initialService, initialUrgency
         {step > 0 && <button type="button" onClick={back} className="btn-secondary btn min-h-12 hover:border-green-600 hover:bg-green-50" disabled={submitting || processing}>Back</button>}
         <button type="submit" disabled={waiting} className="btn min-h-[52px] flex-1 rounded-xl bg-[#087a45] px-3 py-3 text-base font-bold text-white shadow-[0_5px_12px_rgba(8,122,69,0.15)] hover:bg-[#065e37] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600">
           {submitting || processing ? <><Loader2 className="animate-spin" size={18} aria-hidden /> {processing ? "Preparing photos…" : "Sending…"}</> :
-            ["Get my free estimate", "Review and opt in", "Send request"][step]}
+            <>{requestSteps[step].action} <ArrowRight size={18} aria-hidden /></>}
         </button>
       </div>
       <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[0.82rem] text-slate-600">

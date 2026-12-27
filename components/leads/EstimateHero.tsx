@@ -1,9 +1,9 @@
-import { Banknote, MapPin, ShieldCheck, Users } from "lucide-react";
+import { Banknote, CheckCircle2, MapPin, ShieldCheck, Users } from "lucide-react";
 import { EstimateForm, type EstimateEntry } from "./EstimateForm";
 import styles from "./EstimateHero.module.css";
 
 const benefits = [
-  { icon: Banknote, title: "Free price guide", text: "See the range before entering your number." },
+  { icon: Banknote, title: "Free price guide", text: "Check typical costs for common jobs." },
   { icon: Users, title: "Local matching", text: "We’ll help you find a plumber for your job and area." },
   { icon: ShieldCheck, title: "Contact details stay private", text: "Only plumbers who accept can see your number." },
 ];
@@ -18,10 +18,13 @@ export function EstimateHero(props: EstimateEntry) {
               <MapPin size={17} aria-hidden /> KwaZulu-Natal
             </p>
             <h1 className={styles.title}>
-              Find a local plumber. <span className="block text-brand">Check the cost first.</span>
+              Find a local plumber <span className="block text-brand">in 3 easy steps.</span>
             </h1>
             <p className={styles.lede}>
-              Tell us what needs fixing. Get a free estimate and let us find a local plumber. No sign-in needed.
+              See a free estimate for common jobs before you share your number. Then let us find a plumber near you.
+            </p>
+            <p className="mt-3 flex items-center gap-2 text-sm font-bold text-emerald-800 sm:text-[0.94rem]">
+              <CheckCircle2 size={19} aria-hidden /> No sign-in needed.
             </p>
           </div>
           <div className={styles.coast} aria-hidden="true" />

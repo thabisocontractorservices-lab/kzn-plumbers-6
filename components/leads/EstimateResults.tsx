@@ -13,7 +13,7 @@ export function PriceGuide({ price, retry }: { price: Preview | null | "error"; 
         <>
           <p className="text-3xl font-bold tracking-tight">{formatEstimate(price.range.low, price.range.high)}</p>
           {price.note && <p className="mt-1 text-sm">{price.note}</p>}
-          <p className="mt-2 text-xs">Based on job type and timing. Confirm the total, including parts and call-out fees, with the plumber.</p>
+          <p className="mt-2 text-xs">This is a guide. Confirm the final price, including parts and call-out fees, with your plumber.</p>
         </>
       ) : <p className="mt-1 text-sm">A plumber needs to assess this job before giving a price. You can still request a quote.</p>}
     </div>
@@ -37,7 +37,7 @@ export function PlumberChoices({ result, fromProfile, selected, assisted, allowF
           <input name="matching" type="radio" checked={auto === assisted} onChange={() => onAssist(auto)} className="mt-1 h-5 w-5 shrink-0 accent-green-700" />
           <span><strong>{auto ? "Find a plumber for me" : "Let me choose"}</strong>
             {auto && <span className="ml-2 inline-block rounded-full bg-green-100 px-2 py-1 text-xs font-bold text-green-900">Recommended</span>}
-            <span className="mt-1 block text-sm text-slate-600">{auto ? "KZN Plumbers will look for a match based on your job and area." : "Compare local plumbers and select up to three."}</span>
+            <span className="mt-1 block text-sm text-slate-600">{auto ? "We’ll look for a plumber who handles this type of work in your area." : "Compare local plumbers and choose up to three."}</span>
           </span>
         </label>
       ))}
