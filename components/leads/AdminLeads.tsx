@@ -52,7 +52,7 @@ export function AdminLeads() {
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Link href="/admin" className="text-sm text-brand hover:underline">← Admin workspace</Link> · <Link className="text-sm text-brand underline" href="/admin/agreements">Referral agreements</Link>
+          <Link href="/admin" className="text-sm text-brand hover:underline">← Admin workspace</Link> · <Link className="text-sm text-brand underline" href="/admin/agreements">Referral agreements</Link> · <Link className="text-sm text-brand underline" href="/admin/follow-ups">Follow-ups</Link>
           <h1 className="font-display text-3xl">Leads</h1>
           <p className="text-sm text-gray-500">Every quote request from the website, who it went to and what happened.</p>
         </div>

@@ -17,6 +17,7 @@ export async function proxy(request: NextRequest) {
     ? process.env.VERCEL_ENV === "production"
     : process.env.NODE_ENV === "production";
   if (
+    path !== "/api/cron/follow-ups" &&
     enforceCanonicalHost &&
     !localHost &&
     ((host && host !== canonical.host.toLowerCase()) || (forwardedProto && forwardedProto !== "https"))

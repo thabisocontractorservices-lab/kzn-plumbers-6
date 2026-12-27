@@ -16,6 +16,7 @@ const esc = (v: string) => v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
  * Outcomes: contacted | not_contacted | completed | not_done | cancelled
  */
 export async function POST(request: NextRequest) {
+  if (process.env.KZN_GHL_PAUSED === "true") return json({error:"Integration paused"}, 503);
   // Secret in a header (preferred) or ?key= on the URL (for GHL webhook actions that cannot set headers).
   const provided = request.headers.get("x-kzn-secret") ?? request.headers.get("authorization") ?? request.nextUrl.searchParams.get("key");
   if (!checkGhlSecret(provided)) {

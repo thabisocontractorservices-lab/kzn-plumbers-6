@@ -29,6 +29,7 @@ const URGENCY_LABEL: Record<string, string> = {
 };
 
 export function ghlMode(): "api" | "webhook" | "off" {
+  if (process.env.KZN_GHL_PAUSED === "true") return "off";
   if (ghlApiConfigured()) return "api";
   if (/^https:\/\//.test(process.env.GHL_LEAD_WEBHOOK_URL ?? "")) return "webhook";
   return "off";
