@@ -1,0 +1,33 @@
+# KZN Plumbers · Marketing
+
+This update adds **Admin → Marketing** and a shortcut on each published listing in the admin workspace. It builds on the Three Steps homepage and Phase 3A1. The preview uses fictional businesses. Its buttons simulate contact actions.
+
+## How to run the campaign
+
+1. Check the business name, area, contact details and Google review sync date. Filter **Email ready** to see eligible records. Use the search box for a name, area, phone number or email address. An unsynced Google review count is unknown.
+2. Choose the January campaign with its five-point checklist or one of five shorter checklists. The introduction asks which points apply. Only add specific observations you have verified. The under-30 filter uses synced Google review counts, which can change.
+3. Review the subject and body. The editor substitutes `{business}` and `{area}` for each recipient. Edits apply to the current draft. Switching businesses, templates or channels resets the draft. The email includes a short signature and unsubscribe link. The optional price paragraph is available in the WhatsApp and call tabs. The optional R2,490 offer closes on 8 January 2027 at 17:00 SAST. Check the number of confirmed bookings before including it. Availability is manual. Each email automatically attaches the January PDF and displays the logo inline. Email sending closes at the stated deadline.
+4. Select one business or tick up to ten email-ready businesses. Open **Review email**. For a batch, use the recipient list to check each version before sending. Each person receives a separate branded HTML and plain-text email. Sending requires an explicit click. Keep the window open for results. The server rechecks the recipient, details, opt-in and restrictions before each send. It stops the batch on an uncertain result or a provider rejection. Check Resend before retrying. An acceptance confirms submission to the provider. Delivery, bounces and inbox replies must be checked separately.
+5. Open **Follow-ups** after 48 hours. The list is calculated from the time Resend accepted each email. Check the inbox and Resend first. If the plumber replied, booked or declined, mark the follow-up done, or record an opt-out as appropriate. When permission exists, choose WhatsApp or Call. WhatsApp opens the personalised draft for you to send. Calls open your device’s dialler. The activity label records a request to open the app. Select **Mark done** after the conversation. No calls or WhatsApp messages are sent automatically.
+6. Respect opt-outs immediately. A recipient can unsubscribe by email link, and an admin can use **Record opt-out** for an objection received elsewhere. These block marketing across matching listing IDs, phone numbers or email addresses. Unsubscribes leave jobs and free listings intact. An opt-out is intentionally irreversible in this interface. Do not delete the suppression list.
+
+## Marketing permissions
+
+An existing listing, sign-in email or job request is insufficient for this campaign. Resend requires a marketing opt-in. The plumber’s signed-in dashboard includes **Free marketing audits and offers**, with separate unchecked options for email, WhatsApp and calls. This is available to owners of eligible published businesses with a matching verified account address. They can remove a selection and save to withdraw it. Where a different business email is needed, the admin can record a verified email under **Contact & permissions** without changing login or public data. Record only genuine permission, with source and date for each channel. Keep the underlying evidence. Do not use this tool for scraped addresses or unsolicited consent emails.
+
+Before live use, check National Consumer Commission registration, required list screening and internal exclusions. Never assume a plumber agreed to a second channel because they opened an email. The app does not access the NCC registry, read mailboxes or synchronise external opt-outs. Reconcile them before sending.
+
+- [Resend marketing permissions](https://resend.com/docs/knowledge-base/does-resend-approve-use-cases)
+- [National Consumer Commission update of 14 December 2026](https://thencc.org.za/ncc-extends-closing-date-for-direct-marketer-registration/)
+
+## Install on a preview branch
+
+1. Extract the update at the project root on a branch based on the Three Steps version. Merge any newer changes in `components/AdminWorkspace.tsx` and `app/dashboard/page.tsx`. All other files are additions. Use Node 24 and the existing package lock. No additional runtime dependencies are needed.
+2. In a separate Supabase test project with the current profiles, plumbers and migration 007 in place, run `supabase/migrations/016_marketing.sql`. The private tables use RLS and the service role. No existing contact is opted in by this migration. Never expose the service role in browser code.
+3. Keep `MARKETING_EMAIL_ENABLED` unset or false until approved. Set the existing server variables `RESEND_API_KEY`, `FROM_EMAIL` with a verified sending domain, and `SUPABASE_SERVICE_ROLE_KEY`. Check the existing Supabase browser URL and public key. Set `NEXT_PUBLIC_SITE_URL` to the correct canonical HTTPS origin, with no path. This is the origin for unsubscribe links. It must be reachable from outside the app without signing in. Replies go to thabiso@kznplumbers.co.za. Confirm someone monitors it.
+4. Run `npm ci` and `npm run check`. Verify access as a signed-out user, a plumber and an authorised admin. Use sample records and only your own consenting test inbox and phone. With sending off, inspect the previews. Test phone links on a device with a dialler and WhatsApp. Do not use a production contact list in preview.
+5. For a separately approved delivery test, enable `MARKETING_EMAIL_ENABLED=true` only in the intended environment and rebuild. Verify the sender, reply address, recipient-specific details, HTML and plain-text formats, unsubscribe link and suppression before enabling any live campaign. No cron or background job is installed. To pause outbound email, remove the flag or set it to false and redeploy. Leave unsubscribe processing available for prior recipients.
+
+## Operational limits
+
+The introductory email has one campaign-wide duplicate guard per normalised email, plus a listing check. A pending or unknown attempt requires reconciliation in Resend before any manual recovery. The new workspace stores only the latest preferences, the activity status and the identifiers needed for consent and suppression. It does not certify that a business has no website, book an audit appointment, or reserve a special automatically. A sale and its deposit should be confirmed separately.

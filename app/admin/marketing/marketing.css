@@ -1,0 +1,527 @@
+.mk-wrap {
+  --ink: #102e4b;
+  --blue: #145bb1;
+  --border: #d8e3ee;
+  --muted: #526b83;
+  max-width: 1230px;
+  margin: auto;
+  padding: 30px 26px 58px;
+  color: var(--ink);
+  font:
+    15px/1.5 var(--font-dm-sans, system-ui),
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.mk-wrap * {
+  box-sizing: border-box;
+}
+.mk-wrap :is(h1, h2, p, fieldset) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.mk-wrap h1,
+.mk-wrap h2 {
+  color: var(--ink);
+  letter-spacing: -0.035em;
+  font-weight: 750;
+  line-height: 1.22;
+}
+.mk-wrap h1 {
+  font-size: 36px;
+  margin: 8px 0 6px;
+}
+.mk-wrap h2 {
+  font-size: 20px;
+}
+.mk-wrap svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  vertical-align: middle;
+}
+.mk-wrap :is(button, input, textarea, select) {
+  font: inherit;
+  line-height: 1.45;
+  border: 1px solid #c9d8e6;
+  color: var(--ink);
+  background: #fff;
+  border-radius: 9px;
+  min-width: 0;
+  padding: 10px 12px;
+}
+.mk-wrap :is(button, summary, select) {
+  cursor: pointer;
+}
+.mk-wrap :is(button, a),
+.mk-tools,
+.mk-crumb,
+.mk-line,
+.mk-data,
+.mk-data span,
+.mk-follow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mk-wrap button {
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 650;
+}
+.mk-wrap button:not(:disabled):hover {
+  border-color: #97b5d6;
+  background: #eef6ff;
+}
+.mk-wrap button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.mk-wrap :is(input, textarea, select) {
+  display: block;
+  font-weight: 400;
+  width: 100%;
+  font-size: 14px;
+}
+.mk-wrap :is(button, select, input, textarea, a):focus-visible {
+  outline: 3px solid #5fafdf;
+  outline-offset: 2px;
+}
+.mk-wrap input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--blue);
+  cursor: pointer;
+  margin: 0;
+  flex: none;
+}
+.mk-wrap input[type="checkbox"]:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.mk-wrap textarea {
+  line-height: 1.5;
+  resize: vertical;
+}
+.mk-wrap label,
+.mk-wrap legend {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 14px;
+}
+.mk-wrap label :is(input, textarea, select) {
+  margin-top: 5px;
+}
+.mk-wrap .mk-check {
+  display: flex;
+  align-items: center;
+  font-weight: 500;
+  gap: 9px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.mk-wrap .mk-icon {
+  padding: 10px;
+}
+.mk-wrap button.primary {
+  color: white;
+  background: var(--blue);
+  border-color: transparent;
+  padding: 12px 18px;
+}
+.mk-wrap button.primary:not(:disabled):hover {
+  background: #0c478e;
+}
+.mk-wrap button.wa {
+  background: #00774d;
+}
+.mk-wrap button.mk-danger {
+  background: #a52c3f;
+}
+.mk-wrap a,
+.mk-wrap button.text {
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  color: var(--blue);
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+}
+.mk-wrap a:hover,
+.mk-wrap button.text:not(:disabled):hover {
+  background: transparent;
+  text-decoration: underline;
+}
+.mk-wrap button.mk-red {
+  color: #a03143;
+}
+.mk-line {
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mk-wrap .mk-small,
+.mk-wrap small,
+.mk-top p,
+.mk-data,
+.mk-blank p,
+.mk-dialog .mk-help {
+  color: var(--muted);
+}
+.mk-wrap .mk-small,
+.mk-wrap small {
+  font-size: 13px;
+}
+.mk-top {
+  gap: 16px;
+}
+.mk-demo {
+  background: #fff2d8;
+  color: #895015;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+}
+.mk-groups {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 24px 0 18px;
+}
+.mk-groups button {
+  padding: 13px 18px;
+  justify-content: space-between;
+  color: var(--muted);
+  border-color: var(--border);
+  border-radius: 12px;
+}
+.mk-groups strong {
+  font-size: 23px;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+.mk-groups button[aria-pressed="true"],
+.mk-groups button[aria-pressed="true"]:not(:disabled):hover {
+  background: #123e6d;
+  color: #fff;
+  border-color: #123e6d;
+}
+.mk-groups button[aria-pressed="true"] strong {
+  color: #fff;
+}
+.mk-grid {
+  display: grid;
+  grid-template-columns: minmax(330px, 0.96fr) minmax(0, 1.85fr);
+  align-items: start;
+  gap: 18px;
+}
+.mk-card,
+.mk-dialog {
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 4px 14px #16395806;
+  min-width: 0;
+}
+.mk-picker {
+  overflow: hidden;
+}
+.mk-pad,
+.mk-wrap p.mk-pad {
+  padding: 20px;
+}
+.mk-pad h2 {
+  font-size: 17px;
+}
+.mk-search {
+  position: relative;
+  margin: 12px 0;
+}
+.mk-search svg {
+  position: absolute;
+  color: var(--muted);
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.mk-search :is(input, select) {
+  padding-left: 37px;
+}
+.mk-list {
+  max-height: 645px;
+  overflow-y: auto;
+  border-top: 1px solid var(--border);
+}
+.mk-item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 0 17px;
+  border-left: 3px solid transparent;
+}
+.mk-item + .mk-item {
+  border-top: 1px solid #e5ebf2;
+}
+.mk-item.current {
+  background: #edf5ff;
+  border-left-color: var(--blue);
+}
+.mk-item button,
+.mk-item button:not(:disabled):hover {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+  padding: 14px 0;
+  border: 0;
+  text-align: left;
+  background: transparent;
+}
+.mk-item button:hover strong {
+  color: var(--blue);
+}
+.mk-item strong {
+  font-size: 15px;
+}
+.mk-item button > span:not(.mk-tag) {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 450;
+}
+.mk-tag {
+  font-size: 11.5px;
+  line-height: 1.5;
+  font-weight: 650;
+  color: #48617c;
+  background: #eef2f7;
+  border-radius: 6px;
+  padding: 2px 8px;
+  margin-top: 3px;
+}
+.mk-tag.stop,
+.mk-wrap p.mk-warning {
+  color: #8a3043;
+  background: #fff0f1;
+}
+.mk-tag.due,
+.mk-follow {
+  color: #805116;
+  background: #fff5de;
+}
+.mk-tag.yes,
+.mk-info {
+  color: #056746;
+  background: #e2f7ed;
+}
+.mk-wrap .mk-more {
+  margin: 12px auto;
+}
+.mk-edit {
+  padding: 24px;
+  scroll-margin-top: 70px;
+}
+.mk-edit h2 {
+  font-size: 23px;
+}
+.mk-data {
+  color: #3f5871;
+  gap: 8px 18px;
+  flex-wrap: wrap;
+  margin: 10px 0 7px;
+  font-size: 14px;
+}
+.mk-data svg {
+  color: #65809b;
+  width: 15px;
+}
+.mk-links {
+  margin-top: 10px;
+}
+.mk-tabs {
+  display: flex;
+  gap: 4px;
+  background: #eff4f9;
+  padding: 4px;
+  border-radius: 11px;
+  margin-top: 18px;
+}
+.mk-tabs button {
+  flex: 1;
+  border-color: transparent;
+  background: transparent;
+  color: #4e657d;
+}
+.mk-tabs button[aria-pressed="true"] {
+  background: white;
+  border-color: #d6e1ed;
+  color: var(--blue);
+  box-shadow: 0 2px 4px #122b550e;
+}
+.mk-sub {
+  margin-top: 5px;
+}
+.mk-wrap p.mk-warning,
+.mk-wrap .mk-info,
+.mk-follow,
+.mk-example {
+  font-size: 14px;
+  padding: 12px 15px;
+  border-radius: 10px;
+  margin: 12px 0;
+}
+.mk-follow {
+  flex-wrap: wrap;
+}
+.mk-follow .text {
+  margin-left: auto;
+}
+.mk-example {
+  background: #ecf8f3;
+  color: #174d3c;
+}
+.mk-example p {
+  white-space: pre-wrap;
+  margin-top: 6px;
+}
+.mk-actions {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.mk-actions small {
+  max-width: 53%;
+}
+.mk-blank {
+  text-align: center;
+  padding: 65px 0;
+}
+.mk-blank svg {
+  width: 32px;
+  height: 32px;
+  color: var(--blue);
+  margin: 0 auto 12px;
+}
+.mk-dialog {
+  color: var(--ink);
+  margin: auto;
+  padding: 22px;
+  max-width: 620px;
+  width: calc(100% - 26px);
+  max-height: 94dvh;
+  overflow: auto;
+}
+.mk-dialog::backdrop {
+  background: #0b254d70;
+}
+.mk-dialog .mk-small,
+.mk-dialog .mk-help,
+.mk-dialog fieldset {
+  margin: 12px 0;
+}
+.mk-dialog iframe {
+  width: 100%;
+  height: 45vh;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: white;
+  display: block;
+}
+@media (max-width: 960px) {
+  .mk-wrap {
+    padding: 20px 15px 40px;
+  }
+  .mk-grid {
+    gap: 12px;
+    grid-template-columns: minmax(290px, 1fr) minmax(0, 1.5fr);
+  }
+  .mk-pad,
+  .mk-edit {
+    padding: 17px;
+  }
+  .mk-groups button {
+    padding: 12px;
+  }
+  .mk-actions small {
+    max-width: 100%;
+  }
+}
+@media (max-width: 799px) {
+  .mk-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mk-list {
+    max-height: 255px;
+  }
+  .mk-groups {
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    margin: 17px 0 12px;
+  }
+  .mk-wrap h1 {
+    font-size: 31px;
+  }
+  .mk-top {
+    gap: 9px;
+  }
+  .mk-groups button {
+    font-size: 13px;
+  }
+  .mk-tabs button {
+    padding: 10px 4px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .mk-actions .primary {
+    width: 100%;
+  }
+  .mk-wrap :is(input, textarea, select) {
+    font-size: 16px;
+  }
+  .mk-wrap textarea {
+    min-height: 200px;
+  }
+  .mk-dialog {
+    padding: 16px;
+  }
+  .mk-edit h2 {
+    font-size: 21px;
+  }
+  .mk-data span {
+    max-width: 100%;
+  }
+  .mk-dialog .mk-line:last-child {
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 430px) {
+  .mk-wrap {
+    padding: 18px 10px 40px;
+  }
+  .mk-tabs svg {
+    display: none;
+  }
+  .mk-tabs button:nth-child(2) {
+    flex: 1.5;
+  }
+  .mk-wrap .mk-small,
+  .mk-wrap small {
+    font-size: 12px;
+  }
+  .mk-groups strong {
+    font-size: 20px;
+  }
+  .mk-pad,
+  .mk-edit {
+    padding: 15px;
+  }
+  .mk-tools {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

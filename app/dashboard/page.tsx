@@ -10,6 +10,7 @@ import { useAuthGate } from "@/lib/useAuthGate";
 import { AvailabilityToggle } from "@/components/AvailabilityToggle";
 import { ReviewLinkSection } from "@/components/ReviewLinkSection";
 import { DashboardLoading } from "@/components/DashboardLoading";
+import { MarketingPreferences } from "@/components/MarketingPreferences";
 import { DashboardNav } from "@/components/DashboardNav";
 
 type Plumber = {
@@ -242,6 +243,8 @@ export default function DashboardPage() {
             }}
           />
         )}
+
+        {!isAdmin && <MarketingPreferences />}
 
         {/* WhatsApp Community banner */}
         <div className="mb-6 rounded-xl border border-green-200 bg-gradient-to-r from-green-50 to-emerald-50 p-5">
