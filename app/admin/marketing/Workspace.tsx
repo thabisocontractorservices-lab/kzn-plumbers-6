@@ -21,6 +21,7 @@ import {
 import {
   due,
   end,
+  eligibleBatch,
   externalLink,
   formatDraft,
   letter,
@@ -117,8 +118,11 @@ function Dialog({
 }
 function Permissions({ b, onSave, busy }: { b: Business; onSave: (v: object) => void; busy: boolean }) {
   const [email, setEmail] = useState(b.email);
-  const [evidence, setEvidence] = useState(b.evidence);
+  const emailNote = "Plumber agreed to receive marketing emails from KZN Plumbers.";
+  const [note, setNote] = useState<string | null>(null);
   const [allowed, setAllowed] = useState<Channel[]>(b.allowed);
+  const previousNote = b.evidence === emailNote ? "" : b.evidence || "";
+  const evidence = note ?? (previousNote || (allowed.includes("email") && allowed.length === 1 ? emailNote : ""));
   const address = email.trim().toLowerCase() || b.profile_email;
   return (
     <form
@@ -171,12 +175,12 @@ function Permissions({ b, onSave, busy }: { b: Business; onSave: (v: object) => 
         ))}
       </fieldset>
       <label>
-        When and how did they agree?
+        Consent note
         <input
           maxLength={240}
           placeholder="Source and date of consent"
           value={evidence}
-          onChange={(e) => setEvidence(e.target.value)}
+          onChange={(e) => setNote(e.target.value)}
         />
       </label>
       <p className="mk-small">
@@ -231,7 +235,7 @@ export function MarketingWorkspace({ initialId, preview }: { initialId?: string;
           }
         if (signal?.aborted) return;
         const list = Array.from(new Map(loaded.map((b) => [b.id, b])).values()).sort((a, b) =>
-          a.name.localeCompare(b.name),
+          Number(!!b.email.trim()) - Number(!!a.email.trim()) || a.name.localeCompare(b.name),
         );
         setRows(list);
         setEnabled(canSend);
@@ -319,6 +323,7 @@ export function MarketingWorkspace({ initialId, preview }: { initialId?: string;
     setNotice("");
     setError("");
   }
+  const batch = eligibleBatch(visible);
   function chooseFilter(f: string) {
     setFilter(f);
     setLimit(30);
@@ -508,6 +513,26 @@ export function MarketingWorkspace({ initialId, preview }: { initialId?: string;
                 <option value="blocked">Opted out</option>
               </select>
             </div>
+            {channel === "email" && !selected.length && (
+              <button
+                type="button"
+                disabled={waiting || !batch.length}
+                onClick={() => {
+                  setActive(batch[0].id);
+                  setSelected(batch.map((item) => item.id));
+                  setNotice(
+                    "Selected " +
+                      batch.length +
+                      " eligible businesses from these results. Review the recipients before sending.",
+                  );
+                  setError("");
+                  setResults([]);
+                  setDraft(template(draft.topic, "email"));
+                }}
+              >
+                Select up to 10 eligible
+              </button>
+            )}
             <div className="mk-line mk-small">
               {selected.length ? (
                 <>
@@ -786,6 +811,7 @@ export function MarketingWorkspace({ initialId, preview }: { initialId?: string;
       {modal === "preferences" && b && (
         <Dialog title="Contact & permissions" close={hide}>
           <Permissions
+            key={b.id}
             b={b}
             onSave={(payload) => void act(payload, "Contact preferences saved.")}
             busy={busy}
