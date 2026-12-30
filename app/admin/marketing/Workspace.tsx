@@ -21,7 +21,6 @@ import {
 import {
   due,
   end,
-  eligibleBatch,
   externalLink,
   formatDraft,
   letter,
@@ -65,6 +64,55 @@ const phone = (b: Business) =>
   b.phone
     ? ("0" + b.phone.slice(2)).replace(/^(\d{3})(\d{3})(\d{4})$/, "$1 $2 $3")
     : b.raw_phone || "No phone";
+// Contact details describe what is on file. Only ready() determines permission to send.
+function directoryEmail(b: Business) {
+  return b.email?.trim() || b.profile_email?.trim() || "";
+}
+
+function phoneType(b: Business) {
+  const digits = (b.phone || b.raw_phone || "").replace(/[\s().-]/g, "");
+  const local = digits.replace(/^(?:\+?27|0)(?=\d{9}$)/, "");
+  if (/^(?:6\d|7[0-46-9]|8[1-4])\d{7}$/.test(local)) return "mobile";
+  if (/^(?:[1-5]\d|8[067])\d{7}$/.test(local)) return "telephone";
+  return "";
+}
+
+function contactPriority(b: Business) {
+  if (directoryEmail(b)) return 0;
+  const type = phoneType(b);
+  return type === "mobile" ? 1 : type === "telephone" ? 2 : 3;
+}
+
+export function sortedDirectory(loaded: Business[]) {
+  // Sort all pages together, before limiting what the directory renders.
+  return Array.from(new Map(loaded.map((b) => [b.id, b])).values()).sort(
+    (a, b) =>
+      contactPriority(a) - contactPriority(b) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
+  );
+}
+
+const contactFilters = {
+  withEmail: (b: Business) => !!directoryEmail(b),
+  mobile: (b: Business) => phoneType(b) === "mobile",
+  telephone: (b: Business) => phoneType(b) === "telephone",
+  missing: (b: Business) => !directoryEmail(b),
+};
+
+// Older installations expose ready() but do not export a batch selector.
+function firstBatch(rows: Business[]) {
+  const seen = new Set<string>();
+  const batch: Business[] = [];
+  for (const row of rows) {
+    if (!ready(row, "email")) continue;
+    const address = row.email.trim().toLowerCase();
+    if (seen.has(address)) continue;
+    seen.add(address);
+    batch.push(row);
+    if (batch.length === 10) break;
+  }
+  return batch;
+}
+
 function label(b: Business) {
   if (b.blocked) return "Opted out";
   if (due(b)) return "Follow up";
@@ -80,15 +128,7 @@ function Badge({ b }: { b: Business }) {
     </span>
   );
 }
-function Dialog({
-  title,
-  children,
-  close,
-}: {
-  title: string;
-  children: React.ReactNode;
-  close: () => void;
-}) {
+function Dialog({ title, children, close }: { title: string; children: React.ReactNode; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -117,12 +157,13 @@ function Dialog({
   );
 }
 function Permissions({ b, onSave, busy }: { b: Business; onSave: (v: object) => void; busy: boolean }) {
-  const [email, setEmail] = useState(b.email);
+  const [email, setEmail] = useState(directoryEmail(b));
   const emailNote = "Plumber agreed to receive marketing emails from KZN Plumbers.";
   const [note, setNote] = useState<string | null>(null);
   const [allowed, setAllowed] = useState<Channel[]>(b.allowed);
   const previousNote = b.evidence === emailNote ? "" : b.evidence || "";
-  const evidence = note ?? (previousNote || (allowed.includes("email") && allowed.length === 1 ? emailNote : ""));
+  const evidence =
+    note ?? (previousNote || (allowed.includes("email") && allowed.length === 1 ? emailNote : ""));
   const address = email.trim().toLowerCase() || b.profile_email;
   return (
     <form
@@ -234,13 +275,10 @@ export function MarketingWorkspace({ initialId, preview }: { initialId?: string;
             if (page === 99) throw Error("Directory limit reached. No incomplete list will be used.");
           }
         if (signal?.aborted) return;
-        const list = Array.from(new Map(loaded.map((b) => [b.id, b])).values()).sort((a, b) =>
-          Number(!!b.email.trim()) - Number(!!a.email.trim()) || a.name.localeCompare(b.name),
-        );
+        const list = sortedDirectory(loaded);
         setRows(list);
         setEnabled(canSend);
         setClock(Date.now());
-        setActive((old) => old || list[0]?.id || "");
       } catch (e) {
         if (!signal?.aborted) {
           setRows([]);
@@ -262,11 +300,14 @@ export function MarketingWorkspace({ initialId, preview }: { initialId?: string;
       clearInterval(timer);
     };
   }, [reload]);
-  const b = rows.find((r) => r.id === active);
   const contact = rows.filter((r) => ready(r, "email"));
   const follow = rows.filter((r) => due(r, clock));
   const groups = [
     ["all", "Businesses", rows.length],
+    ["withEmail", "With email", rows.filter(contactFilters.withEmail).length],
+    ["mobile", "Mobile", rows.filter(contactFilters.mobile).length],
+    ["telephone", "Telephone", rows.filter(contactFilters.telephone).length],
+    ["missing", "No email", rows.filter(contactFilters.missing).length],
     ["email", "Email ready", contact.length],
     ["due", "Follow-ups", follow.length],
     ["blocked", "Opted out", rows.filter((r) => r.blocked).length],
@@ -279,12 +320,16 @@ export function MarketingWorkspace({ initialId, preview }: { initialId?: string;
         (filter === "due" && due(r, clock)) ||
         (filter === "blocked" && r.blocked) ||
         (filter === "reviews" && r.synced && r.reviews !== null && r.reviews < 30) ||
-        (filter === "missing" && !r.email) ||
+        (filter === "withEmail" && contactFilters.withEmail(r)) ||
+        (filter === "mobile" && contactFilters.mobile(r)) ||
+        (filter === "telephone" && contactFilters.telephone(r)) ||
+        (filter === "missing" && contactFilters.missing(r)) ||
         (filter === "wa" && ready(r, "whatsapp")) ||
         (filter === "phone" && ready(r, "call"))) &&
-      ([r.name, r.area, r.email, r.phone, phone(r)].join(" ").toLowerCase().includes(q) ||
+      ([r.name, r.area, directoryEmail(r), r.phone, phone(r)].join(" ").toLowerCase().includes(q) ||
         (/^\+?[\d ()-]+$/.test(q) && phone(r).replace(/\D/g, "").includes(q.replace(/\D/g, "")))),
   );
+  const b = visible.find((r) => r.id === active) || visible[0];
   const targets = selected.length ? rows.filter((r) => selected.includes(r.id)) : b ? [b] : [];
   const expired = clock >= end;
   function changeBusiness(r: Business, switchChannel?: Channel) {
@@ -323,11 +368,15 @@ export function MarketingWorkspace({ initialId, preview }: { initialId?: string;
     setNotice("");
     setError("");
   }
-  const batch = eligibleBatch(visible);
-  function chooseFilter(f: string) {
+  const batch = firstBatch(visible);
+  const listRef = useRef<HTMLDivElement>(null);
+  function browse(f: string, search: string) {
     setFilter(f);
+    setQuery(search);
     setLimit(30);
     setSelected([]);
+    setActive("");
+    if (listRef.current) listRef.current.scrollTop = 0;
   }
   async function post(payload: object): Promise<PostResult> {
     if (preview) return preview.post(payload);
@@ -415,7 +464,6 @@ export function MarketingWorkspace({ initialId, preview }: { initialId?: string;
   const reviewing = review[index];
   const validOffer = !draft.offer || !expired;
   const waiting = busy || loading;
-  const onScreen = !!b && visible.some((r) => r.id === b.id);
   return (
     <div className="mk-wrap">
       <div className="mk-line mk-top">
@@ -430,7 +478,7 @@ export function MarketingWorkspace({ initialId, preview }: { initialId?: string;
             )}
           </div>
           <h1>Marketing</h1>
-          <p>Send a short business checklist. Follow up with permission.</p>
+          <p>With email shows every address on file. Email ready shows who can receive a first email.</p>
         </div>
         <div className="mk-tools">
           <span className="mk-small">
@@ -452,7 +500,7 @@ export function MarketingWorkspace({ initialId, preview }: { initialId?: string;
       </div>
       <nav aria-label="Marketing filters" className="mk-groups">
         {groups.map(([id, name, count]) => (
-          <button key={id} aria-pressed={filter === id} onClick={() => chooseFilter(id)}>
+          <button key={id} aria-pressed={filter === id} onClick={() => browse(id, query)}>
             {name}
             <strong>{loading ? "…" : count}</strong>
           </button>
@@ -481,7 +529,9 @@ export function MarketingWorkspace({ initialId, preview }: { initialId?: string;
           <div className="mk-pad">
             <div className="mk-line">
               <h2>Plumber directory</h2>
-              <span className="mk-small">{visible.length} results</span>
+              <span className="mk-small" role="status">
+                {visible.length} results
+              </span>
             </div>
             <div className="mk-search">
               <Search />
@@ -490,10 +540,7 @@ export function MarketingWorkspace({ initialId, preview }: { initialId?: string;
                 type="search"
                 placeholder="Business, area, phone or email"
                 value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setLimit(30);
-                }}
+                onChange={(e) => browse(filter, e.target.value)}
               />
             </div>
             <div className="mk-search">
@@ -501,9 +548,12 @@ export function MarketingWorkspace({ initialId, preview }: { initialId?: string;
               <select
                 aria-label="Filter businesses"
                 value={filter}
-                onChange={(e) => chooseFilter(e.target.value)}
+                onChange={(e) => browse(e.target.value, query)}
               >
-                <option value="all">All businesses</option>
+                <option value="all">All businesses · email first</option>
+                <option value="withEmail">With email address</option>
+                <option value="mobile">Mobile number</option>
+                <option value="telephone">Telephone · landline or business line</option>
                 <option value="email">Ready for first email</option>
                 <option value="due">Due after 48 hours</option>
                 <option value="wa">WhatsApp permitted</option>
@@ -546,9 +596,9 @@ export function MarketingWorkspace({ initialId, preview }: { initialId?: string;
               )}
             </div>
           </div>
-          <div className="mk-list">
+          <div ref={listRef} className="mk-list">
             {visible.slice(0, limit).map((r) => (
-              <div key={r.id} className={"mk-item " + (active === r.id ? "current" : "")}>
+              <div key={r.id} className={"mk-item " + (b?.id === r.id ? "current" : "")}>
                 <input
                   type="checkbox"
                   aria-label={"Select " + r.name + " for email"}
@@ -564,11 +614,14 @@ export function MarketingWorkspace({ initialId, preview }: { initialId?: string;
                 />
                 <button
                   type="button"
-                  aria-current={active === r.id}
+                  aria-current={b?.id === r.id}
                   disabled={waiting}
                   onClick={() => changeBusiness(r)}
                 >
                   <strong>{r.name}</strong>
+                  {directoryEmail(r) && (
+                    <span style={{ color: "var(--blue)", fontWeight: 600 }}>{directoryEmail(r)}</span>
+                  )}
                   <span>
                     {r.area} · {phone(r)}
                   </span>
@@ -577,7 +630,14 @@ export function MarketingWorkspace({ initialId, preview }: { initialId?: string;
               </div>
             ))}
             {!visible.length && (
-              <p className="mk-pad">{loading ? "Loading directory…" : "No matching businesses."}</p>
+              <div className="mk-pad">
+                <p>{loading ? "Loading directory…" : "No matching businesses."}</p>
+                {!loading && (query || filter !== "all") && (
+                  <button className="text" onClick={() => browse("all", "")}>
+                    Show all businesses
+                  </button>
+                )}
+              </div>
             )}
             {visible.length > limit && (
               <button className="mk-more" onClick={() => setLimit(limit + 30)}>
@@ -587,7 +647,7 @@ export function MarketingWorkspace({ initialId, preview }: { initialId?: string;
           </div>
         </aside>
         <section ref={editor} className="mk-card mk-edit">
-          {b && (onScreen || selected.length) ? (
+          {b ? (
             <>
               <div className="mk-line">
                 <h2>{b.name}</h2>
@@ -604,7 +664,7 @@ export function MarketingWorkspace({ initialId, preview }: { initialId?: string;
                 </span>
                 <span>
                   <Mail />
-                  {b.email || "Email not on file"}
+                  {directoryEmail(b) || "Email not on file"}
                 </span>
               </div>
               <div className="mk-line mk-detail">
